@@ -135,17 +135,20 @@ except Exception:
 
 # ── Kimlik ───────────────────────────────────────────────────────────────────
 BRAND     = "İSKAMBİL Studio"
-VERSION   = "1.1.0"
+VERSION   = "1.1.1"
 APP_TITLE = f"{BRAND}  |  Döviz · Altın · Borsa · Kripto"
 APP_ID    = "IskambilStudio.Acik.2"
 # GitHub deposu ("kullaniciadi/depo-adi"). Doldurulunca uygulama yeni sürümleri
 # GitHub "Releases" sayfasından kontrol eder; boşsa güncelleme kontrolü kapalıdır.
 GITHUB_REPO = "SametSerkan/iskambil-studio-doviz"
 REPO_URL  = f"https://github.com/{GITHUB_REPO}" if GITHUB_REPO else ""
-try:
-    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
-except Exception:
-    pass
+# Exe'de (PyInstaller) Windows görev çubuğu simgesini exe'nin içine gömülü logodan
+# kendisi alır; özel kimlik vermek bunu bozar. Kimlik yalnız Python ile çalışırken verilir.
+if not getattr(sys, "frozen", False):
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+    except Exception:
+        pass
 
 
 def resource_path(p):
@@ -5395,7 +5398,7 @@ def _win_taskbar_identity(win):
     """Microsoft Store Python'da görev çubuğu, pencerenin simgesi yerine Python paketinin
     simgesini gösterir. Pencereye kendi uygulama kimliğini (AppUserModelID) ve simge
     dosyasını vererek görev çubuğunda Lira Ası logosunun görünmesini sağlar."""
-    if sys.platform != "win32":
+    if sys.platform != "win32" or getattr(sys, "frozen", False):
         return
     try:
         from ctypes import wintypes
