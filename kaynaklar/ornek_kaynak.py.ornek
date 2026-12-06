@@ -1,0 +1,33 @@
+"""
+İSKAMBİL Studio kaynak eklentisi — örnek
+Bu dosyanın adını ".py" ile bitecek şekilde değiştirip (örn. benim_kaynagim.py)
+uygulamayı yeniden başlatın ya da Kaynaklar sayfasında "Yeniden yükle"ye basın.
+
+Gerekenler:
+    AD   : listede görünecek ad
+    TUR  : "doviz", "altin" ya da "borsa"
+    PARA : (yalnız borsa için, isteğe bağlı) fiyatların para birimi: "TRY" ya da "USD"
+    cek(): fiyatları döndüren fonksiyon
+
+cek() dönüş biçimi:
+    doviz : {"USD": (alış, satış), "EUR": (alış, satış), ...}     # 1 birim kaç ₺
+    altin : {"gram": (alış, satış), "ceyrek": (...), "yarim": (...),
+             "tam": (...), "ata": (...), "ons": (...)}           # 1 adet kaç ₺
+    borsa : [{"kod": "ABC", "son": 12.5, "degisim": -1.2,
+              "dusuk": 12.1, "yuksek": 12.9, "kapanis": 12.65}, ...]
+
+Not: Verisini kullandığınız sitenin kullanım koşullarına uymak sizin sorumluluğunuzdadır.
+Mümkünse sitenin resmi API'sini kullanın.
+"""
+import requests
+
+AD = "Örnek altın kaynağı"
+TUR = "altin"
+
+
+def cek():
+    # r = requests.get("https://ornek-api.com/altin", timeout=15)
+    # r.raise_for_status()
+    # j = r.json()
+    # return {"gram": (j["gram_alis"], j["gram_satis"])}
+    return {"gram": (5400.0, 5450.0)}

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+.venv/
+venv/
+# Kişisel eklentiler depoya gitmesin (örnek dosya hariç)
+kaynaklar/*.py
