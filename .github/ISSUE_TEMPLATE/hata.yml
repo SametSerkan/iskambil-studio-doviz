@@ -1,0 +1,49 @@
+name: 🐞 Hata bildir
+description: Uygulamada bir şey yanlış çalışıyor ya da açılmıyor
+title: "[Hata] "
+labels: ["hata"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bildiriminiz için teşekkürler! Uygulamadaki **Ayarlar → Yardım → Hata bildir** düğmesini kullandıysanız sürüm ve hata kaydı aşağıya kendiliğinden yazılmıştır.
+  - type: textarea
+    id: aciklama
+    attributes:
+      label: Ne oldu?
+      description: Ne bekliyordunuz, ne oldu?
+      placeholder: "Örn. Altın sayfasında kaynağı seçince fiyatlar boş geliyor."
+    validations:
+      required: true
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Nasıl tekrar oluyor?
+      placeholder: |
+        1. Altın sayfasını açtım
+        2. Kaynak olarak ... seçtim
+        3. ...
+  - type: input
+    id: surum
+    attributes:
+      label: Uygulama sürümü
+      description: Ayarlar sayfasının sağ üstünde yazar
+      placeholder: "1.3.0"
+    validations:
+      required: true
+  - type: input
+    id: sistem
+    attributes:
+      label: Windows sürümü ve çalıştırma şekli
+      placeholder: "Windows 11 · kurulum programı / taşınabilir exe / Python"
+  - type: textarea
+    id: kayit
+    attributes:
+      label: Hata kaydı (isteğe bağlı)
+      description: Paylaşmadan önce kişisel bir bilgi olmadığını kontrol edin.
+      render: text
+  - type: textarea
+    id: ekran
+    attributes:
+      label: Ekran görüntüsü (isteğe bağlı)
+      description: Görüntüyü bu kutuya sürükleyip bırakabilirsiniz.

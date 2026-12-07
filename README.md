@@ -19,14 +19,17 @@ Windows için açık kaynaklı, Türkçe masaüstü piyasa takip uygulaması</p>
 | **Grafik** | Döviz ve kriptonun 1 ay – 5 yıl geçmişi | Avrupa Merkez Bankası · BtcTurk |
 | **Portföy** | Alımlarınız, ortalama maliyet, kâr / zarar | Yukarıdakiler |
 | **Faiz** | Mevduat getirisi: brüt faiz, stopaj, net kazanç | Hesaplayıcı (oranı siz yazarsınız) |
+| **Alarmlar** | “Dolar 52'nin üstüne çıkınca”, “BTC 2 milyonun altına inince” → Windows bildirimi | Yukarıdakiler |
 | **Favoriler** | Takip ettiğiniz varlıklar kart olarak | — |
 
 Ayrıca:
 
+- **Sistem tepsisi:** pencereyi kapatınca uygulama saatin yanındaki simgede çalışmaya devam eder; üzerine gelince dolar, euro, altın ve BTC görünür, alarmlar çalmaya devam eder
 - **Koyu ve açık tema**
 - **İnternet yokken son fiyatlar:** bağlantı koptuğunda en son kaydedilen fiyatlar, kaydedildiği saatle gösterilir
-- **Ayarlar:** açılış sayfası, otomatik yenileme sıklığı, Windows ile başlatma
-- **Güncelleme bildirimi:** yeni sürüm yayınlanınca üst şeritte düğme belirir (hiçbir şey kendiliğinden indirilmez)
+- **Ayarlar:** açılış sayfası, otomatik yenileme sıklığı, Windows ile (isterseniz yalnız tepside) başlatma
+- **Hata bildir / öneri gönder:** Ayarlar → Yardım; GitHub'da hazır doldurulmuş bir bildirim açar
+- **Tek tıkla güncelleme:** yeni sürüm çıkınca “Şimdi güncelle” ile uygulama yeni sürümü indirir, doğrular (SHA-256) ve kendini yeniler
 - **İlk açılış tanıtımı** ve kaynak doğrulama
 
 ## Veri kaynakları hakkında
@@ -73,11 +76,18 @@ Borsa eklentilerinde fiyatlar dolar ise `PARA = "USD"` ekleyin.
 
 ## Kurulum
 
-### Hazır exe (önerilen)
+Python gerekmez. İki seçenek var:
 
-[Releases](../../releases) sayfasından `IskambilStudio.exe` dosyasını indirip çalıştırın. Python gerekmez.
+| | İndir | Ne olur? |
+|---|---|---|
+| **Kurulum programı** (önerilen) | [IskambilStudio-Kurulum.exe](../../releases/latest/download/IskambilStudio-Kurulum.exe) | Başlat menüsüne ve isterseniz masaüstüne kısayol koyar, *Ayarlar → Uygulamalar*'dan kaldırılabilir. Yönetici izni istemez. |
+| **Taşınabilir** | [IskambilStudio.exe](../../releases/latest/download/IskambilStudio.exe) | Kurulum yok; tek dosya, istediğiniz klasörde (USB bellekte bile) çalışır. |
+
+İkisi de yeni sürüm çıktığında **“Şimdi güncelle”** ile kendini günceller. Kaldırırken favorileriniz, portföyünüz ve ayarlarınız silinmez.
 
 İmzasız bir program olduğu için Windows ilk açılışta *"Windows bilgisayarınızı korudu"* diyebilir: **Ek bilgi → Yine de çalıştır**.
+
+Neler değişti: [Sürüm notları](CHANGELOG.md)
 
 ### Kaynak koddan
 
@@ -92,7 +102,27 @@ Kendiniz exe yapmak için Windows'ta `exe_yap.bat` dosyasına çift tıklayın; 
 
 ## Geliştiriciler için
 
-Depoyu kendi hesabınıza kopyaladıysanız `iskambil_studio.pyw` dosyasının başındaki `GITHUB_REPO = ""` satırına `"kullaniciadi/depo-adi"` yazın; güncelleme kontrolü o deponun *Releases* sayfasını kullanır. `v1.1.0` gibi bir etiket gönderdiğinizde GitHub Actions exe'yi derleyip sürüm sayfasına ekler.
+```
+iskambil_studio.pyw      başlatıcı
+iskambil/
+├── sabitler.py          sürüm, dosya yolları, sabit veriler
+├── yardimci.py          sayı / tarih okuma ve biçimlendirme
+├── veri/                internetten veri ve hesaplar (arayüzsüz)
+│   ├── doviz.py  kripto.py  gecmis.py  faiz.py  alarm.py
+│   ├── kaynaklar.py     linkten eklenen tablolar ve eklentiler
+│   ├── dogrulama.py     Kaynaklar sayfasındaki kontroller
+│   └── guncelleme.py    GitHub'dan sürüm kontrolü ve kendini güncelleme
+├── arayuz/              tema, simgeler, ortak bileşenler
+├── sayfalar/            her sayfa ayrı dosyada (ozet.py, doviz.py, alarmlar.py …)
+├── pencere.py           ana pencere: sayfaları birleştirir
+├── tepsi.py             sistem tepsisi
+└── sistem.py            Windows'a özgü işler
+testler/                 pytest testleri
+```
+
+Testleri çalıştırmak için: `pip install pytest` ve depo kökünde `python -m pytest testler`. Testler her yüklemede GitHub Actions'ta da çalışır; exe derlenmeden önce de çalışır ve geçmezse sürüm yayınlanmaz.
+
+Depoyu kendi hesabınıza kopyaladıysanız `iskambil/sabitler.py` içindeki `GITHUB_REPO` satırına `"kullaniciadi/depo-adi"` yazın; güncelleme kontrolü o deponun *Releases* sayfasını kullanır. `v1.3.0` gibi bir etiket gönderdiğinizde GitHub Actions exe'yi derleyip sürüm sayfasına ekler.
 
 Arayüzü internetsiz, sahte verilerle denemek için: `ISKAMBIL_DEMO=1` ortam değişkeniyle çalıştırın.
 

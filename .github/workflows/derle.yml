@@ -1,5 +1,7 @@
-# v1.0.0 gibi bir etiket (tag) gönderildiğinde Windows exe'sini derler
-# ve GitHub "Releases" sayfasına ekler.
+# v1.3.0 gibi bir etiket (tag) gönderildiğinde Windows exe'sini ve kurulum programını
+# derler ve GitHub "Releases" sayfasına ekler. Actions sekmesinden "Run workflow" ile elle
+# de çalıştırılabilir: o zaman sürüm yayınlanmaz, dosyalar yalnız "Artifacts" olarak iner
+# (yayınlamadan önce denemek için).
 name: Windows exe derle
 
 on:
@@ -19,17 +21,35 @@ jobs:
         with:
           python-version: "3.12"
       - name: Paketleri yükle
-        run: python -m pip install -r requirements.txt pyinstaller
+        run: python -m pip install -r requirements.txt pyinstaller pytest
+      - name: Testler (bozuk sürüm yayınlanmasın)
+        run: python -m pytest -q testler
       - name: Exe oluştur
-        run: >
-          python -m PyInstaller --noconfirm --clean --onefile --windowed
-          --name IskambilStudio --icon assets/iskambil.ico iskambil_studio.pyw
+        run: |
+          python araclar/surum_bilgisi.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name IskambilStudio --icon assets/iskambil.ico --version-file surum_bilgisi.txt iskambil_studio.pyw
+      - name: Kurulum programı oluştur (Inno Setup)
+        # Kurulum programı olmasa da taşınabilir exe yine yayınlansın
+        continue-on-error: true
+        run: |
+          $v = python araclar/surum_bilgisi.py --surum
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
+          }
+          & $iscc.FullName "/DSurum=$v" kurulum\iskambil.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: IskambilStudio-windows
-          path: dist/IskambilStudio.exe
+          path: |
+            dist/IskambilStudio.exe
+            dist/IskambilStudio-Kurulum.exe
       - name: Sürüm sayfasına ekle
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/IskambilStudio.exe
+          files: |
+            dist/IskambilStudio-Kurulum.exe
+            dist/IskambilStudio.exe

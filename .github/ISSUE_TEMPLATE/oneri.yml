@@ -1,0 +1,22 @@
+name: 💡 Öneri
+description: Yeni bir özellik ya da iyileştirme önerin
+title: "[Öneri] "
+labels: ["öneri"]
+body:
+  - type: textarea
+    id: oneri
+    attributes:
+      label: Ne istiyorsunuz?
+      placeholder: "Örn. Portföyü Excel'e aktarabilmek istiyorum."
+    validations:
+      required: true
+  - type: textarea
+    id: neden
+    attributes:
+      label: Neden işinize yarar?
+      description: Hangi sorunu çözecek, nasıl kullanacaksınız?
+  - type: input
+    id: surum
+    attributes:
+      label: Kullandığınız sürüm (isteğe bağlı)
+      placeholder: "1.3.0"

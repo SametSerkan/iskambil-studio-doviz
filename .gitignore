@@ -1,8 +1,10 @@
 __pycache__/
+.pytest_cache/
 *.pyc
 build/
 dist/
 *.spec
+surum_bilgisi.txt
 .venv/
 venv/
 # Kişisel eklentiler depoya gitmesin (örnek dosya hariç)
