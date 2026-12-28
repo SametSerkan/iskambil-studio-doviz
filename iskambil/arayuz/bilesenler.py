@@ -1,9 +1,11 @@
 """Ortak arayüz parçaları: düğme, kutu, tablo, kart."""
 import weakref
 from PySide6.QtCore import (
+    QMimeData,
     QAbstractTableModel, QModelIndex, QObject, QSize, QSortFilterProxyModel, Qt, Signal)
-from PySide6.QtGui import QBrush, QColor, QFont
+from PySide6.QtGui import QBrush, QColor, QDrag, QFont
 from PySide6.QtWidgets import (
+    QApplication,
     QAbstractItemView, QButtonGroup, QComboBox, QFrame, QGraphicsDropShadowEffect,
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QStyle, QStyleOptionViewItem,
     QStyledItemDelegate, QTableView, QVBoxLayout, QWidget)
@@ -126,8 +128,10 @@ class Segmented(QWidget):
 
 
 class ClickFrame(QFrame):
-    """Tıklanabilir kart."""
+    """Tıklanabilir kart. drag_key verilirse sürüklenip başka kartın üstüne bırakılabilir."""
     clicked = Signal()
+    moved = Signal(str, str)          # sürüklenen, üstüne bırakılan
+    MIME = "application/x-iskambil-kart"
 
     def __init__(self, name="card"):
         super().__init__()
@@ -135,11 +139,44 @@ class ClickFrame(QFrame):
         self.setProperty("click", True)
         self.setCursor(Qt.PointingHandCursor)
         self.setAttribute(Qt.WA_Hover, True)
+        self.drag_key, self._press = None, None
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self._press = e.position().toPoint()
+        super().mousePressEvent(e)
+
+    def mouseMoveEvent(self, e):
+        if (self.drag_key and self._press is not None and e.buttons() & Qt.LeftButton
+                and (e.position().toPoint() - self._press).manhattanLength()
+                >= QApplication.startDragDistance()):
+            start, self._press = self._press, None      # bırakınca tıklama sayılmasın
+            data = QMimeData()
+            data.setData(self.MIME, self.drag_key.encode())
+            drag = QDrag(self)
+            drag.setMimeData(data)
+            drag.setPixmap(self.grab())
+            drag.setHotSpot(start)
+            drag.exec(Qt.MoveAction)
+            return
+        super().mouseMoveEvent(e)
 
     def mouseReleaseEvent(self, e):
-        if e.button() == Qt.LeftButton and self.rect().contains(e.position().toPoint()):
+        if (e.button() == Qt.LeftButton and self._press is not None
+                and self.rect().contains(e.position().toPoint())):
             self.clicked.emit()
+        self._press = None
         super().mouseReleaseEvent(e)
+
+    def dragEnterEvent(self, e):
+        if e.mimeData().hasFormat(self.MIME):
+            e.acceptProposedAction()
+
+    def dropEvent(self, e):
+        src = bytes(e.mimeData().data(self.MIME)).decode()
+        if src and src != self.drag_key:
+            self.moved.emit(src, self.drag_key)
+        e.acceptProposedAction()
 
 
 def shadow(w, blur=18, alpha=22):

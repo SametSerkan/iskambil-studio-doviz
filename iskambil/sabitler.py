@@ -5,7 +5,7 @@ import sys
 
 
 BRAND     = "İSKAMBİL Studio"
-VERSION   = "1.3.0"
+VERSION   = "1.4.0"
 APP_TITLE = f"{BRAND}  |  Döviz · Altın · Borsa · Kripto"
 APP_ID    = "IskambilStudio.Acik.2"
 # GitHub deposu ("kullaniciadi/depo-adi"). Doldurulunca uygulama yeni sürümleri
@@ -65,6 +65,10 @@ SETTINGS_FILE = os.path.join(DATA_DIR, "settings.json")
 LINKS_FILE    = os.path.join(DATA_DIR, "link_kaynaklari.json")
 CACHE_FILE    = os.path.join(DATA_DIR, "son_fiyatlar.json")
 ALARMS_FILE   = os.path.join(DATA_DIR, "alarmlar.json")
+SALES_FILE    = os.path.join(DATA_DIR, "satislar.json")
+HISTORY_FILE  = os.path.join(DATA_DIR, "portfoy_gecmisi.json")
+GOLD_HISTORY_FILE = os.path.join(DATA_DIR, "altin_gecmisi.json")
+GOAL_FILE     = os.path.join(DATA_DIR, "birikim.json")
 PLUGIN_DIRS   = [os.path.join(DATA_DIR, "kaynaklar"), os.path.join(_app_dir(), "kaynaklar")]
 
 # Geliştirme/test için: ISKAMBIL_DEMO=1 ile internetsiz sahte verilerle açılır.
@@ -85,6 +89,9 @@ AUTO_MS     = 60_000
 SRC_TCMB   = "TCMB (Türkiye)"
 SRC_FRANK  = "Frankfurter (ECB)"
 FX_BUILTIN = [SRC_TCMB, SRC_FRANK]
+# Kullanıcının silebildiği yerleşik kaynaklar: {kimlik: Kaynaklar sayfasındaki ad}
+BUILTIN_SOURCES = {"tcmb": "TCMB", "ecb": "Frankfurter (ECB)", "btcturk": "BtcTurk",
+                   "binance": "Binance"}
 
 CURRENCIES = [
     ("TRY", "Türk Lirası",       "₺"),
@@ -129,9 +136,15 @@ HDRS = {
 
 # ── Menü ve sayfalar ──
 NAV = [("home", "Özet"), ("fx", "Döviz"), ("gold", "Altın"), ("borsa", "Borsa"),
-       ("crypto", "Kripto"), ("chart", "Grafik"), ("port", "Portföy"), ("faiz", "Faiz"),
-       ("alarm", "Alarmlar"), ("src", "Kaynaklar"), ("set", "Ayarlar")]
-PAGE_NAME = dict(NAV, favs="Favoriler")
+       ("crypto", "Kripto"), ("faiz", "Mevduat"), ("chart", "Grafik"), ("port", "Portföy"),
+       ("set", "Ayarlar")]
+# Menüdeki bir sayfanın içindeki alt sekmeler; ilk sekme menü sayfasının kendisidir
+SUB_TABS = {"port": [("port", "Varlıklarım"), ("birikim", "Birikim"), ("analiz", "Dağılım ve geçmiş"),
+                     ("satis", "Satışlar"), ("alarm", "Alarmlar")],
+            "set": [("set", "Genel"), ("src", "Kaynaklar")]}
+SUB_PARENT = {key: parent for parent, tabs in SUB_TABS.items() for key, _name in tabs}
+PAGE_NAME = dict(NAV, faiz="Mevduat Hesaplama", favs="Favoriler", alarm="Alarmlar", src="Kaynaklar",
+                 analiz="Dağılım ve geçmiş", satis="Satışlar", birikim="Birikim")
 HOME_AUTO_MS = 60_000
 PAGE_SUB = {
     "home": "Piyasaların ve portföyünün güncel özeti · ayrıntı için bir karta tıklayın",
@@ -142,6 +155,9 @@ PAGE_SUB = {
     "crypto": "BtcTurk'teki kripto paraların anlık TL ve dolar fiyatları",
     "chart": "Döviz (ECB) ve kripto paraların (BtcTurk) geçmiş fiyatları",
     "port": "Varlıklarınızın güncel değeri ve kâr / zarar durumu",
+    "analiz": "Paranızın nerede durduğu ve portföyünüzün günden güne değeri",
+    "satis": "Sattıklarınız ve gerçekleşen kâr / zarar",
+    "birikim": "Birikim hedefiniz ve ne kadar yaklaştığınız",
     "faiz": "Mevduat getirisi hesaplayıcı: brüt faiz, stopaj, net kazanç",
     "alarm": "Fiyat hedefe ulaşınca Windows bildirimiyle haber verir",
     "src": "Kaynak kontrolü ve kendi kaynaklarınızı ekleme",

@@ -2,7 +2,7 @@
 
 <h1 align="center">İSKAMBİL Studio</h1>
 
-<p align="center">Döviz · Altın · Borsa · Kripto · Grafik · Portföy · Faiz<br>
+<p align="center">Döviz · Altın · Borsa · Kripto · Grafik · Portföy · Mevduat<br>
 Windows için açık kaynaklı, Türkçe masaüstü piyasa takip uygulaması</p>
 
 ![Özet ekranı](assets/ekran_ozet.png)
@@ -11,21 +11,22 @@ Windows için açık kaynaklı, Türkçe masaüstü piyasa takip uygulaması</p>
 
 | Bölüm | Ne var? | Veri kaynağı |
 |---|---|---|
-| **Özet** | Dolar, Euro, Sterlin, altın, Bitcoin, Ethereum ve portföy kartları | Aşağıdakiler |
+| **Özet** | Kartlar: ekleyin, kaldırın, sürükleyip sıralayın, sağ tıkla kaynak seçin | Aşağıdakiler |
 | **Döviz** | 11 para birimi, birim fiyat ve tutar çevirme | TCMB · Avrupa Merkez Bankası · eklediğiniz kaynak |
 | **Altın** | Gram, çeyrek, yarım, tam, ata, ons; miktar çevirme | **Eklediğiniz kaynak** |
 | **Borsa** | Hisse fiyatları, arama, sıralama | **Eklediğiniz kaynak** |
 | **Kripto** | BtcTurk'teki tüm TL çiftleri, ₺ ve $ fiyatı | BtcTurk |
 | **Grafik** | Döviz ve kriptonun 1 ay – 5 yıl geçmişi | Avrupa Merkez Bankası · BtcTurk |
-| **Portföy** | Alımlarınız, ortalama maliyet, kâr / zarar | Yukarıdakiler |
-| **Faiz** | Mevduat getirisi: brüt faiz, stopaj, net kazanç | Hesaplayıcı (oranı siz yazarsınız) |
-| **Alarmlar** | “Dolar 52'nin üstüne çıkınca”, “BTC 2 milyonun altına inince” → Windows bildirimi | Yukarıdakiler |
+| **Portföy** | Alım ve satışlar, kâr / zarar, dağılım ve değer geçmişi, Excel'e aktarma, yedekleme | Yukarıdakiler |
+| **Birikim** | TL, döviz, altın, hisse ya da kripto hedefleri (Portföy'ün içinde) | Yukarıdakiler |
+| **Mevduat** | Mevduat getirisi: brüt faiz, stopaj, net kazanç | Hesaplayıcı (oranı siz yazarsınız) |
+| **Alarmlar** | “Dolar 52'nin üstüne çıkınca”, “BTC 2 milyonun altına inince” → Windows bildirimi (Portföy'ün içinde) | Yukarıdakiler |
 | **Favoriler** | Takip ettiğiniz varlıklar kart olarak | — |
 
 Ayrıca:
 
 - **Sistem tepsisi:** pencereyi kapatınca uygulama saatin yanındaki simgede çalışmaya devam eder; üzerine gelince dolar, euro, altın ve BTC görünür, alarmlar çalmaya devam eder
-- **Koyu ve açık tema**
+- **Üç tema:** koyu, açık ve gece mavisi
 - **İnternet yokken son fiyatlar:** bağlantı koptuğunda en son kaydedilen fiyatlar, kaydedildiği saatle gösterilir
 - **Ayarlar:** açılış sayfası, otomatik yenileme sıklığı, Windows ile (isterseniz yalnız tepside) başlatma
 - **Hata bildir / öneri gönder:** Ayarlar → Yardım; GitHub'da hazır doldurulmuş bir bildirim açar
@@ -39,12 +40,13 @@ Uygulama **yerleşik olarak yalnızca resmi ya da açık API'leri** kullanır:
 - [TCMB gösterge kurları](https://www.tcmb.gov.tr/kurlar/today.xml)
 - [Frankfurter](https://frankfurter.dev) — Avrupa Merkez Bankası referans kurları
 - [BtcTurk herkese açık API](https://docs.btcturk.com)
+- [Binance herkese açık piyasa verisi](https://developers.binance.com) — Özet'te Bitcoin ve Ethereum için isteğe bağlı ikinci kaynak
 
 Altın ve hisse fiyatları için Türkiye'de herkese açık, ücretsiz ve resmi bir API bulunmadığından bu bölümler **kendi eklediğiniz kaynakla** çalışır:
 
 ### 1. Linkten kaynak ekleme
 
-**Kaynaklar → Linkten kaynak ekle**. Fiyatların tablo halinde durduğu bir sayfanın linkini yapıştırın; uygulama sayfadaki tabloları bulur, siz bir kez *ad / alış / satış* sütunlarını seçersiniz.
+**Ayarlar → Kaynaklar → Linkten kaynak ekle**. Fiyatların tablo halinde durduğu bir sayfanın linkini yapıştırın; uygulama sayfadaki tabloları bulur, siz bir kez *ad / alış / satış* sütunlarını seçersiniz.
 
 ![Linkten kaynak ekleme](assets/ekran_link_ekle.png)
 
@@ -52,7 +54,7 @@ Altın ve hisse fiyatları için Türkiye'de herkese açık, ücretsiz ve resmi 
 
 ### 2. Eklenti
 
-**Kaynaklar → Eklenti klasörünü aç** ile açılan klasöre bir `.py` dosyası koyun. Örnek: [`kaynaklar/ornek_kaynak.py.ornek`](kaynaklar/ornek_kaynak.py.ornek)
+**Ayarlar → Kaynaklar → Eklenti klasörünü aç** ile açılan klasöre bir `.py` dosyası koyun. Örnek: [`kaynaklar/ornek_kaynak.py.ornek`](kaynaklar/ornek_kaynak.py.ornek)
 
 ```python
 AD = "Benim altın kaynağım"
@@ -122,7 +124,7 @@ testler/                 pytest testleri
 
 Testleri çalıştırmak için: `pip install pytest` ve depo kökünde `python -m pytest testler`. Testler her yüklemede GitHub Actions'ta da çalışır; exe derlenmeden önce de çalışır ve geçmezse sürüm yayınlanmaz.
 
-Depoyu kendi hesabınıza kopyaladıysanız `iskambil/sabitler.py` içindeki `GITHUB_REPO` satırına `"kullaniciadi/depo-adi"` yazın; güncelleme kontrolü o deponun *Releases* sayfasını kullanır. `v1.3.0` gibi bir etiket gönderdiğinizde GitHub Actions exe'yi derleyip sürüm sayfasına ekler.
+Depoyu kendi hesabınıza kopyaladıysanız `iskambil/sabitler.py` içindeki `GITHUB_REPO` satırına `"kullaniciadi/depo-adi"` yazın; güncelleme kontrolü o deponun *Releases* sayfasını kullanır. `v1.4.0` gibi bir etiket gönderdiğinizde GitHub Actions exe'yi derleyip sürüm sayfasına ekler.
 
 Arayüzü internetsiz, sahte verilerle denemek için: `ISKAMBIL_DEMO=1` ortam değişkeniyle çalıştırın.
 

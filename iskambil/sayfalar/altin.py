@@ -31,7 +31,7 @@ class AltinSayfasi:
         e.setFixedWidth(620)
         add = button("Linkten kaynak ekle", "primary", "plus")
         add.clicked.connect(lambda: self._add_link_dialog(kind))
-        more = button("Kaynaklar sayfası", None, "src")
+        more = button("Kaynakları aç", None, "src")
         more.clicked.connect(lambda: self._show("src"))
         v.addWidget(t)
         e.setMinimumHeight(e.heightForWidth(620) + 4)
@@ -109,6 +109,7 @@ class AltinSayfasi:
         if rid != self._req["gold"]:
             return
         self._gdata, self._gsrc, self._gfb, self._gerr = data, src, fb, ""
+        self._note_gold(src, self._gold_unit_prices(data))
         self._upd_gold_table()
         self._upd_pill()
         if self._port:

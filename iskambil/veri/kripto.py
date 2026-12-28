@@ -8,6 +8,7 @@ from iskambil.yardimci import _fmt
 BTCTURK_URL = "https://api.btcturk.com/api/v2/ticker"
 BTCTURK_OHLC_URL = "https://graph-api.btcturk.com/v1/ohlcs"
 SRC_BTCTURK = "BtcTurk"
+BINANCE_URL = "https://data-api.binance.vision/api/v3/ticker/24hr"
 CRYPTO_TTL = 25
 CRYPTO_AUTO_MS = 30_000
 CRYPTO_TOP = ["BTC", "ETH", "XRP", "USDT", "SOL", "DOGE", "ADA", "AVAX", "TRX",
@@ -104,3 +105,31 @@ def _fetch_crypto():
     """Dönüş: (satırlar, kaynak, yedek_mi)."""
     rows, _u = _fetch_btcturk()
     return rows, SRC_BTCTURK, False
+
+
+def _fetch_binance_coin(code):
+    """Tek bir coin: {"last", "chg", "usd"}; Binance'te TL paritesi yoksa None."""
+    def one(symbol):
+        r = requests.get(BINANCE_URL, headers=HDRS, timeout=15, params={"symbol": symbol})
+        if r.status_code == 400:          # böyle bir parite yok
+            return None
+        r.raise_for_status()
+        return r.json()
+
+    tl = one(code + "TRY")
+    if not tl:
+        return None
+    usd = one(code + "USDT")
+    return {"last": float(tl["lastPrice"]), "chg": float(tl["priceChangePercent"]),
+            "usd": float(usd["lastPrice"]) if usd else None}
+
+
+def _fetch_binance():
+    """Özet kartları için BTC ve ETH: {"BTC": {"last", "chg", "usd"}, ...}"""
+    r = requests.get(BINANCE_URL, headers=HDRS, timeout=15, params={
+        "symbols": '["BTCTRY","ETHTRY","BTCUSDT","ETHUSDT"]'})
+    r.raise_for_status()
+    px = {x["symbol"]: x for x in r.json()}
+    return {c: {"last": float(px[c + "TRY"]["lastPrice"]),
+                "chg": float(px[c + "TRY"]["priceChangePercent"]),
+                "usd": float(px[c + "USDT"]["lastPrice"])} for c in ("BTC", "ETH")}

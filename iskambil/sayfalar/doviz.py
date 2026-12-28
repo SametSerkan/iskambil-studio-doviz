@@ -2,7 +2,7 @@
 
 from iskambil.arayuz.bilesenler import (
     Segmented, Table, combo, label, line, search_box, table_panel, toolbar)
-from iskambil.sabitler import CODES, FXV_CONV, FXV_UNIT, FX_BUILTIN, META, SETTINGS_FILE
+from iskambil.sabitler import CODES, FXV_CONV, FXV_UNIT, META, NO_SRC, SETTINGS_FILE
 from iskambil.veri.doviz import _conv_tcmb
 from iskambil.yardimci import _dec, _fmt, _friendly_err, _parse_amount, _save_json
 
@@ -14,7 +14,7 @@ class DovizSayfasi:
     def _build_fx(self, pg, lay):
         bar, row = toolbar()
         row.addWidget(label("Kaynak", "fieldLbl"))
-        self.fx_src = combo(FX_BUILTIN + [x.label for x in self._srcs("fx")], 230)
+        self.fx_src = combo(self._fx_builtin() + [x.label for x in self._srcs("fx")] or [NO_SRC], 230)
         row.addWidget(self.fx_src)
         row.addSpacing(12)
         self.fx_view = Segmented([FXV_UNIT, FXV_CONV],
@@ -155,7 +155,7 @@ class DovizSayfasi:
             is_base = code == base
             rows.append({"id": code, "cells": [f"{star}{code}", m["name"], bs, ss, m["symbol"]],
                          "sort": [code, m["name"], lo, hi, m["symbol"]],
-                         "bg": "primary_lt" if is_base else None, "bold": is_base,
+                         "bold": is_base,
                          "fg": {0: "gold"} if star else None})
         self.fx_table.set_rows(rows)
         self._upd_stat()

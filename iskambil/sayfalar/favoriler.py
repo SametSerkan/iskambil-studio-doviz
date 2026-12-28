@@ -20,6 +20,9 @@ class FavorilerSayfasi:
                     "Favorilerden çıkar" if fav else "Favorilere ekle",
                     lambda: self._toggle_fav(kind, code))
         if not (kind == "fx" and code == "TRY"):
+            on_home = f"{kind}:{code}" in self._extra_keys()
+            m.addAction(icon("home"), "Özetten çıkar" if on_home else "Özete ekle",
+                        lambda: self._toggle_home_extra(f"{kind}:{code}"))
             if kind in CH_LABELS:
                 m.addAction(icon("chart"), "Grafikte göster", lambda: self.open_chart(kind, code))
             m.addAction(icon("port"), "Portföye ekle…", lambda: self._prefill_port(kind, code))
@@ -40,6 +43,7 @@ class FavorilerSayfasi:
         self._render_favs_btn()
 
     def _render_favs_btn(self):
+        self._upd_extra_cards()          # tablolar yenilenince özetteki ek kartlar da
         n = len(self._favs)
         txt = f"Favoriler ({n})"
         if self._favs_btn.text() != txt:

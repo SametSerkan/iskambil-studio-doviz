@@ -67,6 +67,12 @@ class FaizSayfasi:
         self.f_days.currentTextChanged.connect(lambda _t: self._upd_faiz_calc())
         self._upd_faiz_calc()
 
+    def _faiz_refresh(self):
+        self._upd_faiz_calc()
+
+    def _faiz_stat(self):
+        return "Faiz oranını bankanızdan öğrenip yazın; net getiri stopaj düşülerek hesaplanır"
+
     def _upd_faiz_calc(self):
         if not hasattr(self, "_fsum"):
             return

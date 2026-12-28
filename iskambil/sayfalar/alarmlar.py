@@ -2,14 +2,15 @@
 import time
 
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
+from PySide6.QtWidgets import (
+    QApplication, QDialog, QMenu, QMessageBox, QSystemTrayIcon, QVBoxLayout)
 
 from iskambil.arayuz.bilesenler import (
-    Segmented, Table, button, combo, label, line, table_panel, toolbar)
+    Segmented, Table, button, combo, hbox, label, line, table_panel, toolbar)
 from iskambil.arayuz.tema import icon
 from iskambil.sabitler import ALARMS_FILE, BRAND, CH_LABELS, GOLD_SHORT, KIND_NAMES, PORT_KINDS
 from iskambil.veri.alarm import (
-    CHECK_MS, OPS, OP_BY_TEXT, clean, distance_pct, evaluate, new_alarm, set_active)
+    CHECK_MS, OPS, OP_BY_TEXT, clean, distance_pct, edit_alarm, evaluate, new_alarm, set_active)
 from iskambil.yardimci import _ago, _fmt, _load_json, _parse_amount, _pct, _save_json
 
 REPEAT_ONCE, REPEAT_ALWAYS = "Bir kez", "Her seferinde"
@@ -72,7 +73,7 @@ class AlarmlarSayfasi:
                             "kapattığınızda uygulama saatin yanındaki simgede çalışmaya devam "
                             "eder. Döviz ve altında satış fiyatı, kriptoda en iyi satış fiyatı, "
                             "hisselerde son fiyat (₺) kullanılır. Çift tıklayınca alarm "
-                            "açılır / kapanır; sağ tıkla silebilirsiniz.", "note", wrap=True))
+                            "açılır / kapanır; sağ tıkla düzenleyebilir ya da silebilirsiniz.", "note", wrap=True))
         self.a_kind.currentTextChanged.connect(lambda _t: self._on_alarm_kind())
         self.a_code.activated.connect(lambda _i: self._alarm_hint())
         self.a_code.lineEdit().editingFinished.connect(self._alarm_hint)
@@ -172,11 +173,64 @@ class AlarmlarSayfasi:
             self._upd_alarm_table()
             self._upd_tray()
 
+    def _alarm_edit_dialog(self, a):
+        """Düzenleme penceresi ve alanları: (pencere, koşul, hedef, tekrar)."""
+        d = QDialog(self)
+        d.setWindowTitle("Alarmı düzenle")
+        lay = QVBoxLayout(d)
+        lay.setContentsMargins(18, 16, 18, 16)
+        lay.setSpacing(12)
+        now = a.get("last_price")
+        lay.addWidget(label(self._port_name(a) + (f"  ·  şu an {_money(now)}" if now else ""),
+                            "emptyTitle"))
+        op = Segmented(list(OPS.values()))
+        op.set(OPS[a["op"]])
+        v = a["value"]
+        val = line(160, "hedef ₺", _fmt(v, 4 if v < 10 else 2), "c")
+        rep = Segmented([REPEAT_ONCE, REPEAT_ALWAYS])
+        rep.set(REPEAT_ALWAYS if a.get("repeat") else REPEAT_ONCE)
+        lay.addLayout(hbox(label("Koşul", "fieldLbl"), op, None))
+        lay.addLayout(hbox(label("Hedef ₺", "fieldLbl"), val, None))
+        lay.addLayout(hbox(label("Tekrar", "fieldLbl"), rep, None))
+        ok, no = button("Kaydet", "primary"), button("Vazgeç")
+        ok.setDefault(True)
+        ok.clicked.connect(d.accept)
+        no.clicked.connect(d.reject)
+        lay.addLayout(hbox(None, no, ok))
+        return d, op, val, rep
+
+    def _alarm_edit(self, aid):
+        a = self._alarm_by_id(aid)
+        if not a:
+            return
+        d, op, val, rep = self._alarm_edit_dialog(a)
+        while d.exec() == QDialog.Accepted:
+            new = _parse_amount(val.text())
+            if new and new > 0:
+                self._alarm_apply(aid, OP_BY_TEXT[op.value()], new, rep.value() == REPEAT_ALWAYS)
+                return
+            QMessageBox.warning(self, "Alarm", "Hedef fiyatı yazın (örn. 52 ya da 6.000).")
+
+    def _alarm_apply(self, aid, op, value, repeat):
+        a = self._alarm_by_id(aid)         # pencere açıkken silinmiş olabilir
+        if not a:
+            return
+        edit_alarm(a, op, value, repeat)
+        self._save_alarms()
+        self._upd_alarm_table()
+        self._upd_stat()
+        self._upd_tray()
+        msg = f"✓ Alarm güncellendi: {self._port_name(a)} {_money(a['value'])} {OPS[op]}"
+        if not a["armed"]:
+            msg += " · hedef şu an zaten geçilmiş, fiyat geri dönüp yeniden geçince çalacak"
+        self.a_hint.setText(msg)
+
     def _alarm_menu(self, aid, gpos):
         a = self._alarm_by_id(aid)
         if not a:
             return
         m = QMenu(self)
+        m.addAction(icon("edit"), "Düzenle…", lambda: self._alarm_edit(aid))
         m.addAction(icon("bell"), "Kapat" if a.get("active") else "Aç",
                     lambda: self._alarm_toggle(aid))
         if a["kind"] in CH_LABELS:
@@ -217,6 +271,8 @@ class AlarmlarSayfasi:
             rows = [{"id": "", "cells": ["Henüz alarm yok", "", "", "", "", "",
                                          "Yukarıdan ilk alarmınızı kurun"], "fg_all": "lo"}]
         self.a_table.set_rows(rows)
+        self._upd_subnav()          # sekme adındaki etkin alarm sayısı
+        self._mark_port_alarms()    # portföydeki zil simgeleri
 
     # ── Arka planda kontrol ──
     def _check_alarms(self):
@@ -269,7 +325,7 @@ class AlarmlarSayfasi:
         title = f"🔔 {name} {_money(a['value'])} {OPS[a['op']]}"
         msg = (f"Güncel fiyat: {_money(a.get('last_price'))}\n"
                + ("Alarm her geçişte yeniden çalacak." if a.get("repeat")
-                  else "Bu alarm kapandı; Alarmlar sayfasından yeniden açabilirsiniz."))
+                  else "Bu alarm kapandı; Portföy → Alarmlar sekmesinden yeniden açabilirsiniz."))
         tray = getattr(self, "_tray", None)
         if tray is not None and tray.isVisible() and QSystemTrayIcon.supportsMessages():
             tray.showMessage(title, msg, QSystemTrayIcon.Information, 15000)

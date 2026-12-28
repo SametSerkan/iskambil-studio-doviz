@@ -4,6 +4,7 @@ from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup, QDialog, QLabel, QPushButton, QStackedWidget, QVBoxLayout, QWidget)
 
+from iskambil.arayuz.tema import THEME_NAMES
 from iskambil.arayuz.bilesenler import button, hbox, label
 from iskambil.arayuz.tema import T, icon, logo_pixmap
 from iskambil.sabitler import BRAND, SETTINGS_FILE
@@ -93,7 +94,7 @@ class Tanitim:
             b.setIcon(QIcon(pm))
             b.setIconSize(QSize(230, 150))
             b.setChecked(self._theme == mode)
-            b.clicked.connect(lambda _c=False, m=mode: self._theme != m and self._toggle_theme())
+            b.clicked.connect(lambda _c=False, m=mode: self._theme != m and self._toggle_theme(m))
             grp.addButton(b)
             cards.addWidget(b)
         cards.addStretch(1)
@@ -147,7 +148,7 @@ class Tanitim:
             self._settings["onboarded"] = True
             _save_json(SETTINGS_FILE, self._settings)
             if hasattr(self, "s_theme"):
-                self.s_theme.set("Koyu" if self._theme == "dark" else "Açık")
+                self.s_theme.set(THEME_NAMES[self._theme])
             if want_link["on"]:
                 QTimer.singleShot(150, lambda: self._add_link_dialog("gold"))
 

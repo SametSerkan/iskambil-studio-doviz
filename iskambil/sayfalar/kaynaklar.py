@@ -13,7 +13,7 @@ from iskambil.arayuz.bilesenler import (
     Table, button, combo, hbox, label, line, table_panel, toolbar)
 from iskambil.arayuz.tema import T, icon
 from iskambil.gunluk import _write_log
-from iskambil.sabitler import GOLD_SHORT, LINKS_FILE, PLUGIN_DIRS
+from iskambil.sabitler import BUILTIN_SOURCES, GOLD_SHORT, LINKS_FILE, PLUGIN_DIRS
 from iskambil.veri.dogrulama import (
     FAIL, OK, VERIFY_AUTO_MS, VERIFY_BUILTIN, VERIFY_TIMEOUT_S, WARN, _cross_check)
 from iskambil.veri.kaynaklar import (
@@ -37,11 +37,19 @@ class KaynaklarSayfasi:
         row.addWidget(self.v_sum)
         row.addStretch(1)
         row.addWidget(label("Açılışta ve 30 dakikada bir otomatik", "note"))
+        row.addSpacing(8)
+        self.v_del = button("Seçileni sil", None, "trash")
+        self.v_del.clicked.connect(lambda: self._del_source(self.v_table.current_id()))
+        row.addWidget(self.v_del)
+        self.v_restore = button("Silinenleri geri getir", None, "refresh")
+        self.v_restore.clicked.connect(lambda: self._set_removed(set()))
+        row.addWidget(self.v_restore)
         lay.addWidget(bar)
         self.v_table = Table([("Kaynak", 190, "l", False), ("Durum", 120, "l", False),
                               ("Güncelleme zamanı", 150, "l", False),
                               ("Okunan değer", 220, "l", True), ("Açıklama", 330, "l", True),
                               ("Süre", 70, "r", False)], sortable=False)
+        self.v_table.on_menu = self._vsrc_menu
         self.v_card = table_panel(self.v_table)
         lay.addWidget(self.v_card, 3)
 
@@ -66,15 +74,16 @@ class KaynaklarSayfasi:
         self.u_table.on_menu = self._usrc_menu
         self.u_table.on_activate = lambda iid: self._usrc_menu(iid, None)
         lay.addWidget(table_panel(self.u_table), 2)
-        lay.addWidget(label("Yerleşik kaynaklar resmi/açık API'lerdir. Kendi eklediğiniz "
-                            "kaynaklarda, verisini kullandığınız sitenin kullanım koşullarına "
-                            "uymak sizin sorumluluğunuzdadır. Sağ tıkla silebilir ya da "
-                            "klasörde gösterebilirsiniz.", "note", wrap=True))
+        lay.addWidget(label("Yerleşik kaynaklar resmi/açık API'lerdir; silerseniz istediğiniz "
+                            "zaman geri getirebilirsiniz. Kendi eklediğiniz kaynaklarda, "
+                            "verisini kullandığınız sitenin kullanım koşullarına uymak sizin "
+                            "sorumluluğunuzdadır. Silmek için sağ tıklayın.", "note", wrap=True))
         self._render_user_sources()
         self._render_verify()
 
     def _verify_list(self):
-        out = list(VERIFY_BUILTIN)
+        gone = {BUILTIN_SOURCES[sid] for sid in self._removed}
+        out = [v for v in VERIFY_BUILTIN if v[0] not in gone]
         for s in self._usrc:
             out.append((s.name, f"{KIND_LABEL[s.kind]} · {'eklenti' if s.origin == 'plugin' else 'link'}",
                         (lambda now, s=s: self._check_user(s))))
@@ -106,6 +115,14 @@ class KaynaklarSayfasi:
         rid = self._req["verify"]
         self._vleft = len(self._vlist)
         self._render_verify()
+        if not self._vlist:                 # bütün kaynaklar silinmiş
+            self._verifying = False
+            self.v_btn.setEnabled(True)
+            self.v_btn.setText("Şimdi kontrol et")
+            self.v_sum.setText("Kontrol edilecek kaynak yok")
+            self._vbadge.setText("Kaynak yok")
+            self._upd_stat()
+            return
 
         def one(name, fn):
             t0 = time.time()
@@ -179,7 +196,12 @@ class KaynaklarSayfasi:
                                                f"{use} · {msg}", f"{r['sec']:.1f} sn"],
                          "fg": {1: color[st]}, "bold_cols": (0, 1),
                          "bg": {WARN: "warn_lt", FAIL: "fail_lt"}.get(st)})
+        if not rows:
+            rows = [{"id": "", "cells": ["Kaynak yok", "", "", "",
+                                         "Kaynak ekleyin ya da silinenleri geri getirin", ""],
+                     "fg_all": "lo"}]
         self.v_table.set_rows(rows)
+        self.v_restore.setVisible(bool(self._removed))
         total = len(vlist)
         if self._vleft > 0:
             prog = f"Kontrol ediliyor… {total - self._vleft}/{total}"
@@ -199,6 +221,34 @@ class KaynaklarSayfasi:
         self._vbadge.setText(f"{n_ok}/{total} kaynak doğrulandı"
                              + (f" · {n_fail} sorunlu" if n_fail else ""))
         self._upd_stat()
+
+    # ── Kaynak silme (üst tablo) ──
+    def _vsrc_menu(self, iid, gpos):
+        if not iid:
+            return
+        m = QMenu(self)
+        m.addAction(icon("trash", "down"), "Bu kaynağı sil", lambda: self._del_source(iid))
+        m.exec(gpos)
+
+    def _del_source(self, name):
+        """Üst tablodaki satır: yerleşik kaynak, link ya da eklenti."""
+        if not name:
+            QMessageBox.information(self, "Kaynaklar", "Önce listeden bir kaynak seçin.")
+            return
+        sid = next((k for k, n in BUILTIN_SOURCES.items() if n == name), None)
+        if sid is None:
+            src = next((s for s in self._usrc if s.name == name), None)
+            if src is None:
+                return
+            if src.origin == "link":
+                self._del_link(src)
+            else:
+                self._disable_plugin(src.info)
+            return
+        if QMessageBox.question(self, "Kaynaklar", f"“{name}” silinsin mi?\n"
+                                "İstediğiniz zaman geri getirebilirsiniz.") != QMessageBox.Yes:
+            return
+        self._set_removed(self._removed | {sid})
 
     # ── Kullanıcı kaynakları listesi ──
     def _render_user_sources(self):

@@ -57,6 +57,16 @@ def set_active(alarm, on):
         alarm["armed"] = p is None or not condition(alarm["op"], p, alarm["value"])
 
 
+def edit_alarm(alarm, op, value, repeat):
+    """Koşulu, hedefi ve tekrarı değiştirir; alarm yeni kurulmuş gibi yeniden açılır."""
+    if op not in OPS:
+        raise ValueError(f"geçersiz koşul: {op}")
+    if not value or value <= 0:
+        raise ValueError("hedef fiyat sıfırdan büyük olmalı")
+    alarm.update(op=op, value=float(value), repeat=bool(repeat), fired_at=None)
+    set_active(alarm, True)
+
+
 def distance_pct(alarm, price):
     """Hedefe kalan uzaklık (%): pozitif = henüz ulaşılmadı."""
     if not price:

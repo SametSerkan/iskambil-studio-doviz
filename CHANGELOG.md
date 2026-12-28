@@ -2,6 +2,28 @@
 
 Her sürümde nelerin değiştiği. İndirmek için: [Releases](https://github.com/SametSerkan/iskambil-studio-doviz/releases)
 
+## 1.4.0
+
+**Yeni**
+- 🎯 **Birikim hedefleri** (Portföy → Birikim): TL, döviz, altın, hisse ya da kripto cinsinden birden fazla hedef, Özet'te çubuklu hedef kartları, isteğe bağlı bitiş tarihi ve ulaşınca bildirim.
+- **Portföy:** dağılım ve değer geçmişi grafikleri, satış kaydı (gerçekleşen kâr / zarar, satışı geri alma), Excel'e aktarma, yedekleme ve geri yükleme.
+- **Özet sizin:** tablolarda sağ tık → *Özete ekle*; kartları sürükleyip sıralayın, sağ tıkla kaldırın ya da kaynağını seçin.
+- **Gece mavisi teması** (Ayarlar → Genel).
+- Altın kartlarında günlük değişim (uygulama önceki günün fiyatını saklayıp karşılaştırır).
+- Bitcoin ve Ethereum kartları için ikinci kaynak: Binance.
+- Yerleşik kaynaklar (TCMB, Frankfurter, BtcTurk) silinip geri getirilebiliyor.
+- Kurulu alarmlar düzenlenebiliyor; portföyde alarmı olan varlığın yanında zil simgesi.
+
+**Görünüm**
+- Yeni iki tonlu simgeler, simgeli sayfa başlıkları, daha belirgin menü, düğme ve yazılar.
+- Üst menü sadeleşti: Alarmlar Portföy'ün, Kaynaklar Ayarlar'ın içinde; “Faiz” artık “Mevduat Hesaplama”.
+
+**Düzeltmeler**
+- Boşluk içeren klasörlerde düğme, liste ve tablo görünümü yüklenmiyordu.
+- Uygulama açıkken yeniden açılınca ikinci kopya başlıyordu.
+- Döviz tablosunda aynı anda iki satır seçili görünüyordu.
+- Fiyatlar gelmeden portföy toplamı 0 ₺ görünüyordu.
+
 ## 1.3.0
 
 **Yeni**

@@ -73,6 +73,9 @@ def _install_demo():
 
     _patch({
         "_fetch_tcmb": fake_tcmb, "_fetch_frank": fake_frank, "_fetch_crypto": fake_crypto,
+        "_fetch_binance_coin": lambda code: {"last": 5_000.0, "chg": 1.0, "usd": 120.0},
+        "_fetch_binance": lambda: {c: {"last": v, "chg": 1.0, "usd": v / 41.92}
+                                   for c, v in (("BTC", 3_000_000.0), ("ETH", 100_000.0))},
         "_fetch_fx_history": lambda code, days: fake_series(sum(map(ord, code)), days,
                                                             base.get(code, 40) * 0.9),
         "_fetch_crypto_history": lambda code, days: fake_series(sum(map(ord, code)), days,

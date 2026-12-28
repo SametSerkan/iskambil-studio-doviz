@@ -18,8 +18,8 @@ THEMES = {                              # renk belirteçleri
     "light": {
         "navy": "#0B2E59", "navy2": "#123D73", "primary": "#0B5CAD", "primary_dk": "#084A8C",
         "primary_lt": "#E8F1FB", "bg": "#F2F4F7", "surf": "#FFFFFF", "border": "#DCE1E8",
-        "border2": "#C9D1DC", "head": "#F6F8FA", "txt": "#1B2533", "mid": "#5B6675",
-        "lo": "#8A94A3", "up": "#0E7C47", "down": "#C62828", "warn": "#B45309",
+        "border2": "#C9D1DC", "head": "#F6F8FA", "txt": "#1B2533", "mid": "#465162",
+        "lo": "#66707F", "up": "#0E7C47", "down": "#C62828", "warn": "#B45309",
         "warn_lt": "#FFF7E6", "gold_lt": "#FFF8E6", "row_alt": "#FAFBFC", "sel": "#DCEBFA",
         "ok_lt": "#E9F7EF", "fail_lt": "#FDECEC", "gold": "#B7791F",
         "line": "#EEF1F4", "brandsub": "#A9BCD6", "topborder": "#3A5A86",
@@ -29,15 +29,30 @@ THEMES = {                              # renk belirteçleri
     "dark": {
         "navy": "#05080D", "navy2": "#151C28", "primary": "#3B8BEB", "primary_dk": "#2F74C8",
         "primary_lt": "#132640", "bg": "#0B0E13", "surf": "#12161D", "border": "#232A35",
-        "border2": "#323B49", "head": "#171C24", "txt": "#E6EAF0", "mid": "#9AA4B2",
-        "lo": "#6B7584", "up": "#2BC48A", "down": "#F05D5D", "warn": "#F0A23B",
+        "border2": "#323B49", "head": "#171C24", "txt": "#E6EAF0", "mid": "#B6C0CE",
+        "lo": "#929DAD", "up": "#2BC48A", "down": "#F05D5D", "warn": "#F0A23B",
         "warn_lt": "#2A2010", "gold_lt": "#1F1A0E", "row_alt": "#151A22", "sel": "#1C3352",
         "ok_lt": "#10241A", "fail_lt": "#2A1517", "gold": "#E5AE45",
         "line": "#1C222C", "brandsub": "#7F8A9A", "topborder": "#2A3240",
         "topborder_h": "#46556B", "vbadge": "#AEB8C6", "scroll": "#2E3745",
         "scroll_h": "#475365", "primary_dis": "#27405F", "grid": "#1E2530",
     },
+    "navy": {                             # Gece mavisi: yuvarlak kartlar, renkli simgeler
+        "navy": "#0A0F1D", "navy2": "#1B2542", "primary": "#5B8CFF", "primary_dk": "#4674E8",
+        "primary_lt": "#1E2E58", "bg": "#0E1424", "surf": "#171F36", "border": "#26314F",
+        "border2": "#34416A", "head": "#1D2743", "txt": "#EEF2FF", "mid": "#AEBBE0",
+        "lo": "#929FC9", "up": "#4FD68A", "down": "#FF7A7A", "warn": "#F5B45A",
+        "warn_lt": "#3A2C16", "gold_lt": "#2A2716", "row_alt": "#1A233C", "sel": "#2A3C70",
+        "ok_lt": "#15332B", "fail_lt": "#3A1F2C", "gold": "#F5C451",
+        "line": "#222C49", "brandsub": "#8C9AC4", "topborder": "#34416A",
+        "topborder_h": "#5B8CFF", "vbadge": "#B7C3E6", "scroll": "#34416A",
+        "scroll_h": "#4A5A8C", "primary_dis": "#2D4580", "grid": "#222C49",
+        "r": 16, "rc": 9, "accent": "transparent", "nav_on": "#FFFFFF",
+    },
 }
+THEME_NAMES = {"dark": "Koyu", "light": "Açık", "navy": "Gece mavisi"}
+for _name in ("light", "dark"):         # köşe, vurgu ve menü simgesi rengi
+    THEMES[_name].update(r=11, rc=8, accent=THEMES[_name]["primary"], nav_on="#FFFFFF")
 T = dict(THEMES["dark"])                # o anki tema (set_theme ile değişir)
 
 QSS = """
@@ -52,9 +67,9 @@ QToolTip { background: %(txt)s; color: %(bg)s; border: none; padding: 5px 8px; }
 #brandSub { color: %(brandsub)s; font-size: 12px; }
 #topbar #logo { background: white; color: %(navy)s; border-radius: 5px; font-size: 17px;
         font-weight: 700; }
-#topBtn { background: transparent; color: white; border: 1px solid %(topborder)s;
-          border-radius: 4px; padding: 5px 12px; }
-#topBtn:hover { background: %(navy2)s; border-color: %(topborder_h)s; }
+#topBtn { background: %(navy2)s; color: white; border: 1px solid %(topborder_h)s;
+          border-radius: %(rc)spx; padding: 6px 14px; font-size: 14px; font-weight: 600; }
+#topBtn:hover { background: %(primary)s; border-color: %(primary)s; color: white; }
 #updBtn { background: %(up)s; color: white; border: none; border-radius: 4px;
           padding: 5px 12px; font-weight: 600; }
 #updBtn:hover { background: %(primary)s; }
@@ -75,32 +90,46 @@ QToolTip { background: %(txt)s; color: %(bg)s; border: none; padding: 5px 8px; }
 
 /* Ana menü */
 #menubar { background: %(surf)s; border-bottom: 1px solid %(border)s; }
-#nav { background: transparent; border: none; border-bottom: 3px solid transparent;
-       color: %(mid)s; font-weight: 600; padding: 12px 14px 9px 14px; }
-#nav:hover { color: %(primary)s; }
-#nav:checked { color: %(primary)s; border-bottom: 3px solid %(primary)s; }
+#nav { background: transparent; border: none; border-radius: 16px; color: %(txt)s;
+       font-size: 14px; font-weight: 600; padding: 7px 15px; margin: 8px 2px; }
+#nav:hover { background: %(primary_lt)s; color: %(txt)s; }
+#nav:checked { background: %(primary)s; color: white; }
 
 /* Sayfa başlığı */
-#pageTitle { font-size: 21px; font-weight: 600; color: %(txt)s; }
-#pageSub { color: %(mid)s; font-size: 12px; }
+#pageHead { border: 1px solid %(border2)s; border-radius: %(r)spx;
+            background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                                        stop:0 %(primary_lt)s, stop:0.7 %(surf)s); }
+#pageHead QLabel { background: transparent; }
+#pageHead #pageIcon { background: %(primary)s; border-radius: 12px; }
+#pageHead #srcBadge { background: %(primary_lt)s; padding: 4px 12px; }
+#pageHead #srcBadge[warn="true"] { background: %(warn_lt)s; }
+/* Alt sekmeler: üst menüden ayrı görünsün diye çerçeveli bir şerit */
+#subbar { background: %(surf)s; border: 1px solid %(border2)s; border-radius: 12px; }
+#subtab { background: transparent; border: 1px solid transparent; border-radius: 8px;
+          color: %(mid)s; font-size: 14px; font-weight: 600; min-height: 30px;
+          padding: 0 18px; }
+#subtab:hover { background: %(head)s; color: %(txt)s; }
+#subtab:checked { background: %(primary_lt)s; border-color: %(primary)s; color: %(txt)s; }
+#pageTitle { font-size: 24px; font-weight: 600; color: %(txt)s; }
+#pageSub { color: %(mid)s; font-size: 13px; }
 #srcBadge { background: %(primary_lt)s; color: %(primary)s; border-radius: 4px;
             padding: 3px 10px; font-size: 12px; font-weight: 600; }
 #srcBadge[warn="true"] { background: %(warn_lt)s; color: %(warn)s; }
 #countdown { color: %(lo)s; font-size: 12px; }
 
 /* Paneller ve kartlar */
-#panel { background: %(surf)s; border: 1px solid %(border)s; border-radius: 6px; }
-#card { background: %(surf)s; border: 1px solid %(border)s; border-radius: 6px; }
+#panel { background: %(surf)s; border: 1px solid %(border)s; border-radius: %(r)spx; }
+#card { background: %(surf)s; border: 1px solid %(border)s; border-radius: %(r)spx; }
 #card[click="true"]:hover { border-color: %(primary)s; }
-#cardTitle { font-weight: 600; font-size: 13px; color: %(txt)s; }
-#cardSub { color: %(lo)s; font-size: 11px; }
-#cardValue { font-size: 23px; font-weight: 600; color: %(txt)s; }
-#cardChg { font-size: 12px; font-weight: 600; }
-#cardSrc { color: %(lo)s; font-size: 11px; }
-#accent { background: %(primary)s; border: none; border-radius: 0; }
-#note { color: %(lo)s; font-size: 12px; }
-#hint { color: %(mid)s; font-size: 12px; }
-#fieldLbl { color: %(mid)s; font-size: 12px; }
+#cardTitle { font-weight: 600; font-size: 14px; color: %(txt)s; }
+#cardSub { color: %(lo)s; font-size: 12px; }
+#cardValue { font-size: 25px; font-weight: 600; color: %(txt)s; }
+#cardChg { font-size: 13px; font-weight: 600; }
+#cardSrc { color: %(lo)s; font-size: 12px; }
+#accent { background: %(accent)s; border: none; border-radius: 0; }
+#note { color: %(mid)s; font-size: 12px; }
+#hint { color: %(mid)s; font-size: 13px; }
+#fieldLbl { color: %(mid)s; font-size: 13px; font-weight: 600; }
 #formLbl { color: %(txt)s; font-size: 12px; font-weight: 600; }
 #empty { color: %(mid)s; font-size: 14px; }
 #emptyTitle { color: %(txt)s; font-size: 18px; font-weight: 600; }
@@ -108,21 +137,21 @@ QToolTip { background: %(txt)s; color: %(bg)s; border: none; padding: 5px 8px; }
 #chartPrice { font-size: 18px; font-weight: 600; }
 
 /* Giriş alanları */
-QLineEdit, QComboBox { background: %(surf)s; border: 1px solid %(border2)s; border-radius: 4px;
+QLineEdit, QComboBox { background: %(surf)s; border: 1px solid %(border2)s; border-radius: %(rc)spx;
                        padding: 0 9px; min-height: 30px; selection-background-color: %(primary)s; }
 QLineEdit:focus, QComboBox:focus { border-color: %(primary)s; }
 QLineEdit:disabled, QComboBox:disabled { background: %(head)s; color: %(lo)s; }
 QComboBox::drop-down { border: none; width: 22px; }
-QComboBox::down-arrow { image: url(%(arrow)s); width: 10px; height: 10px; }
+QComboBox::down-arrow { image: url("%(arrow)s"); width: 10px; height: 10px; }
 QComboBox QAbstractItemView { background: %(surf)s; border: 1px solid %(border2)s;
                               selection-background-color: %(sel)s; selection-color: %(txt)s;
                               outline: none; padding: 2px; }
 #bigInput { min-height: 36px; font-size: 14px; }
 
 /* Düğmeler */
-QPushButton { background: %(surf)s; border: 1px solid %(border2)s; border-radius: 4px;
-              padding: 0 14px; min-height: 30px; color: %(txt)s; }
-QPushButton:hover { border-color: %(primary)s; color: %(primary)s; }
+QPushButton { background: %(head)s; border: 1px solid %(border2)s; border-radius: %(rc)spx;
+              padding: 0 16px; min-height: 32px; color: %(txt)s; font-weight: 600; }
+QPushButton:hover { background: %(primary_lt)s; border-color: %(primary)s; }
 QPushButton:disabled { color: %(lo)s; background: %(head)s; }
 #primary { background: %(primary)s; border-color: %(primary)s; color: white; font-weight: 600; }
 #primary:hover { background: %(primary_dk)s; color: white; }
@@ -136,11 +165,11 @@ QPushButton:disabled { color: %(lo)s; background: %(head)s; }
 #iconBtn:hover { background: %(head)s; border-radius: 4px; }
 
 /* Bölümlü seçici */
-#seg { border-radius: 0; margin: 0; padding: 0 14px; font-weight: 600; color: %(mid)s; }
-#seg[pos="first"] { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
-#seg[pos="last"] { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+#seg { border-radius: 0; margin: 0; padding: 0 16px; font-weight: 600; color: %(txt)s; }
+#seg[pos="first"] { border-top-left-radius: %(rc)spx; border-bottom-left-radius: %(rc)spx; }
+#seg[pos="last"] { border-top-right-radius: %(rc)spx; border-bottom-right-radius: %(rc)spx; }
 #seg[pos="mid"], #seg[pos="last"] { border-left: none; }
-#seg:checked { background: %(primary)s; border-color: %(primary)s; color: white; }
+#seg:checked, #seg:checked:hover { background: %(primary)s; border-color: %(primary)s; color: white; }
 
 /* Tablolar */
 QTableView, QTreeWidget { background: %(surf)s; border: none; gridline-color: %(border)s;
@@ -150,7 +179,7 @@ QTableView, QTreeWidget { background: %(surf)s; border: none; gridline-color: %(
 QTreeWidget::item { padding: 0 8px; border-bottom: 1px solid %(line)s; }
 QTreeWidget::item:selected { background: %(sel)s; color: %(txt)s; }
 QHeaderView { background: %(head)s; border: none; }
-QHeaderView::section { background: %(head)s; color: %(mid)s; font-weight: 600; font-size: 12px;
+QHeaderView::section { background: %(head)s; color: %(txt)s; font-weight: 600; font-size: 13px;
                        border: none; border-bottom: 1px solid %(border)s;
                        padding: 8px 12px; }
 QHeaderView::section:hover { color: %(primary)s; }
@@ -174,35 +203,59 @@ QMessageBox QLabel { font-size: 13px; }
 QDialog, QMessageBox { background: %(bg)s; }
 """
 
-# Basit çizgi simgeler (24×24, ince kenarlı). Emoji yerine her Windows'ta aynı görünür.
+# Simgeler 24×24: ince çizgi ve altında aynı rengin yumuşak dolgusu (iki tonlu).
+# Emoji yerine her Windows'ta aynı görünür.
 ICONS = {
-    "home": "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
-    "fx": "M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4",
-    "gold": "M3 19h8l1-4H4zM13 19h8l-1-4h-8zM8 13h8l-1-4H9z",
-    "borsa": "M3 17l6-6 4 4 8-8M15 7h6v6",
-    "crypto": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 8h4a2 2 0 0 1 0 4h-4zM9.5 12h4.5"
-              "a2 2 0 0 1 0 4H9.5zM9.5 8v8M11 6.5V8M11 16v1.5",
-    "chart": "M3 3v18h18M7 15l4-4 3 3 5-6",
-    "port": "M3 8h18v11H3zM9 8V5h6v3M3 13h18",
-    "faiz": "M19 5 5 19M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+    "home": "M3 11 12 3.5 21 11M5.5 9.5V19a2 2 0 0 0 2 2H10v-5a2 2 0 0 1 4 0v5h2.5a2 2 0 0 0 2-2V9.5",
+    "fx": "M4.5 9h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM6.5 5.5h13a2 2 0 0 1 2 2V15M10 11.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+    "gold": "M9 5h6l2 6H7zM4 13.5h6l2 6H2zM14 13.5h6l2 6H12zM19.5 2.5q.4 2.1 2.5 2.5-2.1.4-2.5 2.5-.4-2.1-2.5-2.5 2.1-.4 2.5-2.5z",
+    "borsa": "M4 7h4v8H4zM10 10h4v8h-4zM16 5h4v8h-4zM6 4v3M6 15v3M12 7v3M12 18v3M18 2.5V5M18 13v3",
+    "crypto": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0 -18zM9.5 7.5h4a2.25 2.25 0 0 1 0 4.5h-4M9.5 12h4.5a2.25 2.25 0 0 1 0 4.5H9.5M9.5 7.5v9M11 6v1.5M13 6v1.5M11 16.5V18M13 16.5V18",
+    "chart": "M3.5 3.5V18a2.5 2.5 0 0 0 2.5 2.5h14.5M7 15l4-5 3 3 6-7M16 6h4v4",
+    "port": "M3 6v12a2.5 2.5 0 0 0 2.5 2.5h13A2.5 2.5 0 0 0 21 18v-7.5A2.5 2.5 0 0 0 18.5 8H5a2 2 0 0 1 0-4h11.5v4M21 12h-4.5a2.25 2.25 0 0 0 0 4.5H21",
+    "faiz": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0 -18zM15.5 8.5l-7 7M9 7.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0 -2.4zM15 13.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0 -2.4z",
     "src": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",
-    "star": "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z",
-    "refresh": "M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4",
-    "search": "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5",
+    "star": "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+    "goal": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0 -18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0 -10zM12 10.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0 -2.4z",
+    "refresh": "M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18.5 2.5v4.5H14M5.5 21.5V17H10",
+    "search": "M10.5 4.0a6.5 6.5 0 1 0 0 13.0 6.5 6.5 0 0 0 0 -13.0zM15.5 15.5 21 21",
     "x": "M6 6l12 12M18 6 6 18",
     "plus": "M12 5v14M5 12h14",
-    "trash": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
-    "edit": "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+    "trash": "M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6",
+    "edit": "M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19zM13.5 7l3.5 3.5",
     "down": "M6 9l6 6 6-6",
-    "set": "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4",
-    "bell": "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0",
-    "alert": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5v6M12 16.5v.5",
-    "doc": "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7",
-    "alarm": "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0",
-    "upd": "M12 4v11M7 10l5 5 5-5M5 20h14",
-    "moon": "M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z",
-    "sun": "M12 3v1.6M12 19.4V21M3 12h1.6M19.4 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1"
-           "M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1M12 16.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4z",
+    "set": "M19.08 10.23L21.51 10.66L21.51 13.34L19.08 13.77L18.26 15.76L19.67 17.78L17.78 19.67L15.76 18.26L13.77 19.08L13.34 21.51L10.66 21.51L10.23 19.08L8.24 18.26L6.22 19.67L4.33 17.78L5.74 15.76L4.92 13.77L2.49 13.34L2.49 10.66L4.92 10.23L5.74 8.24L4.33 6.22L6.22 4.33L8.24 5.74L10.23 4.92L10.66 2.49L13.34 2.49L13.77 4.92L15.76 5.74L17.78 4.33L19.67 6.22L18.26 8.24zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0 -6z",
+    "bell": "M6 10a6 6 0 0 1 12 0c0 4.5 1.2 6 2 7H4c.8-1 2-2.5 2-7zM10 20.5a2 2 0 0 0 4 0M12 2.5V4",
+    "alert": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0 -18zM12 7.5v6M12 16.5v.3",
+    "doc": "M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M9 13h6M9 17h6",
+    "alarm": "M6 10a6 6 0 0 1 12 0c0 4.5 1.2 6 2 7H4c.8-1 2-2.5 2-7zM10 20.5a2 2 0 0 0 4 0M12 2.5V4",
+    "upd": "M12 3.5V15M7.5 10.5 12 15l4.5-4.5M4 16v2a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 18v-2",
+    "moon": "M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a7 7 0 0 0 10 10z",
+    "sun": "M12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0 -8.4zM12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6",
+}
+
+FILLS = {
+    "home": "M12 4 18.5 9.5V19a2 2 0 0 1-2 2H14v-5a2 2 0 0 0-4 0v5H7.5a2 2 0 0 1-2-2V9.5z",
+    "fx": "M4.5 9h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z",
+    "gold": "M9 5h6l2 6H7zM4 13.5h6l2 6H2zM14 13.5h6l2 6H12z",
+    "borsa": "M4 7h4v8H4zM10 10h4v8h-4zM16 5h4v8h-4z",
+    "crypto": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0 -18z",
+    "chart": "M7 15l4-5 3 3 6-7v11.5H7z",
+    "port": "M3 6v12a2.5 2.5 0 0 0 2.5 2.5h13A2.5 2.5 0 0 0 21 18v-7.5A2.5 2.5 0 0 0 18.5 8H5a2 2 0 0 1 0-4h11.5v4z",
+    "faiz": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0 -18z",
+    "src": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+    "star": "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+    "goal": "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0 -10z",
+    "search": "M10.5 4.0a6.5 6.5 0 1 0 0 13.0 6.5 6.5 0 0 0 0 -13.0z",
+    "trash": "M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12z",
+    "edit": "M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z",
+    "set": "M19.08 10.23L21.51 10.66L21.51 13.34L19.08 13.77L18.26 15.76L19.67 17.78L17.78 19.67L15.76 18.26L13.77 19.08L13.34 21.51L10.66 21.51L10.23 19.08L8.24 18.26L6.22 19.67L4.33 17.78L5.74 15.76L4.92 13.77L2.49 13.34L2.49 10.66L4.92 10.23L5.74 8.24L4.33 6.22L6.22 4.33L8.24 5.74L10.23 4.92L10.66 2.49L13.34 2.49L13.77 4.92L15.76 5.74L17.78 4.33L19.67 6.22L18.26 8.24zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0 -6z",
+    "bell": "M6 10a6 6 0 0 1 12 0c0 4.5 1.2 6 2 7H4c.8-1 2-2.5 2-7z",
+    "alert": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0 -18z",
+    "doc": "M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+    "alarm": "M6 10a6 6 0 0 1 12 0c0 4.5 1.2 6 2 7H4c.8-1 2-2.5 2-7z",
+    "moon": "M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a7 7 0 0 0 10 10z",
+    "sun": "M12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0 -8.4z",
 }
 
 
@@ -227,9 +280,12 @@ def icon(name, color=None, size=18):
     if key in _ICON_CACHE:
         return _ICON_CACHE[key]
     col = T.get(color, color) if color else T["mid"]
+    fill = FILLS.get(name)
+    under = (f'<path d="{fill}" fill="{col}" fill-opacity="0.28" stroke="none"/>'
+             if fill else "")
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
            f'stroke="{col}" stroke-width="1.8" stroke-linecap="round" '
-           f'stroke-linejoin="round"><path d="{ICONS[name]}"/></svg>')
+           f'stroke-linejoin="round">{under}<path d="{ICONS[name]}"/></svg>')
     ic = QIcon()
     for scale in (1, 2):
         pm = QPixmap(size * scale, size * scale)

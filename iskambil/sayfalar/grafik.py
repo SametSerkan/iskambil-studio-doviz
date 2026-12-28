@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QVBoxLayout
 
 from iskambil.arayuz.bilesenler import Segmented, button, combo, hbox, label, panel, toolbar
 from iskambil.arayuz.tema import T
-from iskambil.sabitler import CH_KINDS, CH_LABELS, CODES, GOLD_SHORT
+from iskambil.sabitler import BUILTIN_SOURCES, CH_KINDS, CH_LABELS, CODES, GOLD_SHORT
 from iskambil.veri.gecmis import RANGES, RANGE_TEXT, history_for
 from iskambil.veri.kripto import CRYPTO_TOP
 from iskambil.yardimci import _fmt, _friendly_err, _pct
@@ -127,6 +127,11 @@ class GrafikSayfasi:
             return
         self._req["chart"] += 1
         rid = self._req["chart"]
+        sid = {"fx": "ecb", "crypto": "btcturk"}.get(kind)
+        if sid and not self._has(sid):
+            self._got_chart(rid, [], "", "", "", rng,
+                            f"{BUILTIN_SOURCES[sid]} kaynağı silindi (Ayarlar → Kaynaklar)")
+            return
         self.ch_title.setText("Yükleniyor…")
         self.ch_price.setText("")
         self.ch_chg.setText("")

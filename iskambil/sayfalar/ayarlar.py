@@ -11,6 +11,7 @@ from iskambil.arayuz.bilesenler import Segmented, button, combo, hbox, label, pa
 from iskambil.arayuz.tema import T
 from iskambil.geribildirim import bildirim_adresi
 from iskambil.gunluk import LOG_FILE, _write_log
+from iskambil.arayuz.tema import THEME_NAMES
 from iskambil.sabitler import (
     BRAND, CACHE_FILE, DATA_DIR, GITHUB_REPO, NAV, PORT_AUTO_MS, REFRESH_OPTS, REPO_URL,
     SETTINGS_FILE, UPDATE_EVERY_S, VERSION, _STORE_PY)
@@ -26,6 +27,11 @@ class AyarlarSayfasi:
     # ═════════════════════════════════════════════════════════════════════════
     # Güncelleme kontrolü
     # ═════════════════════════════════════════════════════════════════════════
+    def _pick_theme(self, name):
+        key = next(k for k, v in THEME_NAMES.items() if v == name)
+        if key != self._theme:
+            self._toggle_theme(key)
+
     def _check_updates(self, manual=False):
         """Açılıştan kısa süre sonra (günde en fazla bir kez) ya da elle çağrılır."""
         if not GITHUB_REPO:
@@ -163,6 +169,8 @@ class AyarlarSayfasi:
                 self._update_fallback(info, f"Güncelleme uygulanamadı: {e}")
                 return
             self._settings.pop("update_info", None)
+            if getattr(self, "_tek", None) is not None:
+                self._tek.close()       # yeni sürüm "zaten açık" sanmasın
             self._quitting = True
             self.close()
             QApplication.instance().quit()
@@ -238,9 +246,8 @@ class AyarlarSayfasi:
 
         # ── Görünüm ──
         g, _v = self._set_section(bl, "Görünüm")
-        self.s_theme = Segmented(["Koyu", "Açık"], "Koyu" if self._theme == "dark" else "Açık")
-        self.s_theme.changed.connect(
-            lambda v: self._toggle_theme() if (v == "Koyu") != (self._theme == "dark") else None)
+        self.s_theme = Segmented(list(THEME_NAMES.values()), THEME_NAMES[self._theme])
+        self.s_theme.changed.connect(self._pick_theme)
         self._set_row(g, "Tema", "Üst şeritteki ay / güneş düğmesiyle de değiştirebilirsiniz.",
                       self.s_theme)
         names = [n for _k, n in NAV]
@@ -346,7 +353,7 @@ class AyarlarSayfasi:
         about = label(f"<b>{BRAND} {VERSION}</b> — açık kaynaklı, MIT lisanslı masaüstü piyasa "
                       f"takip uygulaması{repo}<br><br>"
                       "Yerleşik veri kaynakları: TCMB gösterge kurları, Frankfurter (Avrupa Merkez "
-                      "Bankası referans kurları), BtcTurk herkese açık API'si. Altın ve borsa "
+                      "Bankası referans kurları), BtcTurk ve Binance herkese açık API'leri. Altın ve borsa "
                       "fiyatları kullanıcının eklediği kaynaklardan gelir.<br><br>"
                       "Uygulama hesap ya da kişisel bilgi istemez ve hiçbir kullanıcı verisini "
                       "dışarı göndermez. Bilgi amaçlıdır; <b>yatırım tavsiyesi değildir.</b> "

@@ -4,19 +4,20 @@ import re
 import time
 import uuid
 from PySide6.QtCore import QTimer, Qt
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtGui import QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView, QDialog, QDialogButtonBox, QFormLayout, QGridLayout, QHeaderView,
     QMenu, QMessageBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 from iskambil.arayuz.bilesenler import button, combo, hbox, label, line, panel, table_panel
 from iskambil.arayuz.tema import QC, T, icon
+from iskambil.veri.alarm import OPS
 from iskambil.sabitler import (
     CODES, GOLD_BY_SHORT, GOLD_GRAM, GOLD_SHORT, KIND_NAMES, META, PORT_AUTO_MS, PORT_FILE,
     PORT_KINDS)
 from iskambil.veri.kripto import CRYPTO_NAMES
 from iskambil.yardimci import (
-    _fmt, _fmt_date, _friendly_err, _parse_amount, _parse_date, _pct, _qty, _save_json,
+    _ago, _fmt, _fmt_date, _friendly_err, _parse_amount, _parse_date, _pct, _qty, _save_json,
     _signed_tr)
 
 
@@ -112,6 +113,7 @@ class PortfoySayfasi:
         QShortcut(QKeySequence(Qt.Key_Delete), tree, activated=self._port_del_selected)
         self.p_tree = tree
         lay.addWidget(table_panel(tree), 1)
+        lay.addLayout(self._port_tools())
 
         self._pfill_dbt = self._debouncer(600, self._port_autofill_now)
         self._pcost_dbt = self._debouncer(800, self._port_autofill_now)
@@ -148,7 +150,7 @@ class PortfoySayfasi:
         sel = self._src_by_label(self.b_src.currentText())
         order = ([sel] if sel else []) + [s for s in self._srcs("borsa") if s is not sel]
         if not order:
-            raise ValueError("Borsa kaynağı eklenmedi (Kaynaklar sayfası)")
+            raise ValueError("Borsa kaynağı eklenmedi (Ayarlar → Kaynaklar)")
         for s in order:
             try:
                 r = next((x for x in self._get_src(s) if x["code"] == code), None)
@@ -424,7 +426,9 @@ class PortfoySayfasi:
         self._bg(work)
 
     def _auto_port(self):
-        if self._page == "port" and not self._idle():
+        # Tepside beklerken de günde bir kez fiyat alınır ki değer geçmişi boşluksuz olsun
+        if ((self._page in ("port", "analiz", "birikim") and not self._idle())
+                or dt.date.today().isoformat() not in self._history):
             self._refresh_port(force=True)
         else:
             self._schedule("port", self._auto_on and PORT_AUTO_MS, self._auto_port)
@@ -442,6 +446,7 @@ class PortfoySayfasi:
                 changed = True
         if changed:
             _save_json(PORT_FILE, self._port)
+        self._record_history(px)
         self._upd_port_table()
 
     def _port_item(self, parent, iid, values, kind="row", pl=None):
@@ -464,6 +469,28 @@ class PortfoySayfasi:
         (parent.addChild(it) if isinstance(parent, QTreeWidgetItem)
          else self.p_tree.addTopLevelItem(it))
         return it
+
+    def _mark_port_alarms(self):
+        """Varlığın adının yanına zil koyar: sarı = alarm bekliyor, yeşil = alarm çaldı.
+        Üzerine gelince koşullar görünür."""
+        alarms = {}
+        for a in getattr(self, "_alarms", []):
+            if a.get("active") or a.get("fired_at"):
+                alarms.setdefault(f"{a['kind']}:{a['code']}", []).append(a)
+        for i in range(self.p_tree.topLevelItemCount()):
+            item = self.p_tree.topLevelItem(i)
+            lines, fired = [], False
+            for a in alarms.get(item.data(1, Qt.UserRole), []):
+                v = a["value"]
+                text = f"{_fmt(v, 4 if v < 10 else 2)} ₺ {OPS[a['op']]}"
+                # "Bir kez" alarmı yeniden açılmışsa yine bekliyor sayılır
+                if a.get("fired_at") and (a.get("repeat") or not a.get("active")):
+                    fired = True
+                    lines.append(f"Çaldı ({_ago(a['fired_at'])}): {text}")
+                else:
+                    lines.append(f"Alarm: {text}")
+            item.setIcon(1, icon("bell", "up" if fired else "gold", 15) if lines else QIcon())
+            item.setToolTip(1, "\n".join(lines))
 
     def _upd_port_table(self):
         """Aynı varlığın alımları tek bir TOPLAM satırının altında listelenir:
@@ -513,6 +540,7 @@ class PortfoySayfasi:
                     KIND_NAMES[kind], name, _fmt_date(it), _qty(qty),
                     _fmt(it["cost"], 2) if it.get("cost") else "—",
                     money(price), money(val), pl_s, plp_s], pl=pl)
+                item.setData(1, Qt.UserRole, f"{kind}:{code}")
                 if it["id"] == sel:
                     target = item
                 continue
@@ -521,6 +549,7 @@ class PortfoySayfasi:
                 KIND_NAMES[kind], f"{name}  ·  {len(lots)} alım", "Toplam", _qty(qty),
                 f"ort. {_fmt(avg, 2)}" if avg else "—", money(price), money(val),
                 pl_s, plp_s], "grp", pl)
+            g.setData(1, Qt.UserRole, f"{kind}:{code}")
             if gid == sel:
                 target = g
             for it in lots:
@@ -534,20 +563,25 @@ class PortfoySayfasi:
                 if it["id"] == sel:
                     target = li
             g.setExpanded(self._port_open.get(gid, True))
+        self._mark_port_alarms()
         if target:
             tree.setCurrentItem(target)
         tree.setUpdatesEnabled(True)
 
         n = len(self._port)
         self._port_tot = (tv, tc, priced, n)
-        if self._page == "home":
-            self._upd_home_card("port")
+        self._upd_home_card("port")     # başka sayfadayken de güncel kalsın
         S = self._sum
         if not n:
             for key in S:
                 S[key]["val"].setText("—")
                 S[key]["val"].setStyleSheet("")
                 S[key]["src"].setText("Portföy boş")
+        elif not priced:                      # hiç fiyat yokken 0 ₺ yazma
+            for key in S:
+                S[key]["val"].setText("…")
+                S[key]["val"].setStyleSheet("")
+                S[key]["src"].setText("Fiyatlar bekleniyor")
         else:
             pl = tv - tc
             nv = len({(x["kind"], x["code"]) for x in self._port})
@@ -558,6 +592,9 @@ class PortfoySayfasi:
             S["pl"]["val"].setText(f"{_signed_tr(pl)} ₺")
             S["pl"]["val"].setStyleSheet(f"color: {T['up' if pl >= 0 else 'down']};")
             S["pl"]["src"].setText(f"{_pct(pl / tc * 100)} toplam getiri" if tc else " ")
+        if self._page == "analiz":
+            self._upd_analiz()
+        self._upd_birikim()     # sayfa açık olmasa da hedef bildirimi gelebilsin
         self._upd_stat()
 
     def _port_menu(self, pos):
@@ -573,6 +610,8 @@ class PortfoySayfasi:
             m.addAction(icon("plus"), "Bu varlıktan yeni alım ekle",
                         lambda: self._prefill_port(gk, gc))
             m.addAction(icon("chart"), "Grafikte göster", lambda: self.open_chart(gk, gc))
+            m.addAction(icon("bell"), "Alarm kur…", lambda: self._prefill_alarm(gk, gc))
+            m.addAction(icon("down"), "Sat…", lambda: self._sell_dialog(gk, gc))
             m.addSeparator()
             m.addAction(icon("trash", "down"), "Tüm alımları sil",
                         lambda: self._port_del_selected(code))
@@ -586,6 +625,9 @@ class PortfoySayfasi:
             m.addAction(icon("plus"), "Bu varlıktan yeni alım ekle",
                         lambda: self._prefill_port(pk, pc))
             m.addAction(icon("chart"), "Grafikte göster", lambda: self.open_chart(pk, pc))
+            m.addAction(icon("bell"), "Alarm kur…", lambda: self._prefill_alarm(pk, pc))
+            m.addAction(icon("down"), "Bu alımdan sat…",
+                        lambda: self._sell_dialog(pk, pc, it["id"]))
             m.addSeparator()
             m.addAction(icon("trash", "down"), "Bu alımı sil", lambda: self._port_del_selected(code))
         m.exec(gpos)

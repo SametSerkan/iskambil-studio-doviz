@@ -1,10 +1,10 @@
-"""Kaynak doğrulama (Kaynaklar sayfası)."""
+"""Kaynak doğrulama (Ayarlar → Kaynaklar)."""
 import datetime as dt
 from xml.etree import ElementTree as ET
 
 from iskambil.sabitler import DEMO
 from iskambil.veri.doviz import _fetch_frank, _fetch_tcmb, _frank_get, _tcmb_get
-from iskambil.veri.kripto import _fetch_crypto
+from iskambil.veri.kripto import _fetch_binance, _fetch_crypto
 from iskambil.yardimci import _fmt, _sf, _si
 
 
@@ -94,11 +94,19 @@ def _check_btcturk(now):
     return st, w.strftime("%d.%m %H:%M"), f"Anlık fiyat {msg}", vals, sample
 
 
+def _check_binance(now):
+    if DEMO:
+        return OK, "—", "Demo verisi", {}, ""
+    d = _fetch_binance()
+    return OK, "—", "Anlık fiyat okundu", {}, f"BTC {_fmt(d['BTC']['last'], 0)} ₺"
+
+
 # (ad, ne için kullanılıyor, kontrol fonksiyonu)
 VERIFY_BUILTIN = [
     ("TCMB", "Döviz", _check_tcmb),
     ("Frankfurter (ECB)", "Döviz · Döviz grafiği", _check_frank),
     ("BtcTurk", "Kripto · Kripto grafiği", _check_btcturk),
+    ("Binance", "Özet: Bitcoin / Ethereum", _check_binance),
 ]
 
 CROSS = {"usd": ("Dolar", 3.0)}

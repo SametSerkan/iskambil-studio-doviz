@@ -8,6 +8,7 @@ from iskambil.arayuz.tema import FONT, T, logo_icon, set_theme
 from iskambil.gunluk import _show_fatal, _write_log
 from iskambil.pencere import App
 from iskambil.sabitler import DEMO, GITHUB_REPO, SETTINGS_FILE
+from iskambil.tek import acik_olani_goster, dinle
 from iskambil.sistem import (
     _install_lag_watch, _register_app_name, _win_taskbar_identity, _win_titlebar)
 from iskambil.yardimci import _load_json
@@ -34,7 +35,11 @@ def main():
         _install_demo()
     try:
         qapp = make_app()
+        if acik_olani_goster("--tepside" not in sys.argv):
+            sys.exit(0)
+        sunucu = dinle(lambda: win._tray_show())
         win = App()
+        win._tek = sunucu
     except Exception:
         _show_fatal("İSKAMBİL Studio açılamadı", traceback.format_exc())
         sys.exit(1)
@@ -50,7 +55,7 @@ def main():
             pass
     sys.excepthook = on_error
     _install_lag_watch(win)
-    _win_titlebar(win, T.get("_mode") == "dark")
+    _win_titlebar(win, T.get("_mode") != "light")
     _win_taskbar_identity(win)
     _register_app_name()
     qapp.setQuitOnLastWindowClosed(False)     # pencere tepsiye gizlenince uygulama kapanmasın

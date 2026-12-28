@@ -7,22 +7,23 @@ import traceback
 from PySide6.QtCore import QByteArray, QSize, QTimer, Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QHBoxLayout,
     QApplication, QButtonGroup, QFrame, QLabel, QMainWindow, QPushButton, QStackedWidget, QStatusBar,
     QVBoxLayout, QWidget)
 
 from iskambil.arayuz.bilesenler import Bridge, ClickFrame, button, hbox, label, panel
 from iskambil.arayuz.tema import (
-    T, _retheme_icons, icon, logo_icon, logo_pixmap, set_icon, set_theme)
+    T, _retheme_icons, icon, logo_icon, logo_pixmap, set_icon, set_theme, THEME_NAMES)
 from iskambil.gunluk import _write_log
 from iskambil.sabitler import (
     APP_TITLE, BRAND, CACHE_FILE, CODES, DATA_DIR, DEMO, FAVS_FILE, FRANK_TTL, FXV_UNIT,
-    FX_BUILTIN, NAV, NO_SRC, PAGE_NAME, PAGE_SUB, PORT_FILE, SETTINGS_FILE, SRC_FRANK,
-    SRC_TCMB, SRC_TTL, TCMB_TTL, VERSION)
+    NAV, SUB_PARENT, SUB_TABS, NO_SRC, PAGE_NAME, PAGE_SUB, PORT_FILE, SETTINGS_FILE, SRC_FRANK,
+    SRC_TCMB, SRC_TTL, TCMB_TTL, VERSION, BUILTIN_SOURCES)
 from iskambil.sistem import _win_titlebar
 from iskambil.veri.doviz import _fetch_frank, _fetch_tcmb
 from iskambil.veri.guncelleme import _cleanup_old_exe
 from iskambil.veri.kaynaklar import _ensure_plugin_dir, load_user_sources
-from iskambil.veri.kripto import CRYPTO_TTL, SRC_BTCTURK, _fetch_crypto
+from iskambil.veri.kripto import CRYPTO_TTL, SRC_BTCTURK, _fetch_binance, _fetch_binance_coin, _fetch_crypto
 from iskambil.yardimci import _ago, _fmt, _load_json, _parse_amount, _save_json
 
 
@@ -33,17 +34,19 @@ from iskambil.sayfalar.borsa import BorsaSayfasi
 from iskambil.sayfalar.kripto import KriptoSayfasi
 from iskambil.sayfalar.grafik import GrafikSayfasi
 from iskambil.sayfalar.portfoy import PortfoySayfasi
+from iskambil.sayfalar.portfoy_ek import PortfoyEkSayfasi
 from iskambil.sayfalar.faiz import FaizSayfasi
 from iskambil.sayfalar.kaynaklar import KaynaklarSayfasi
 from iskambil.sayfalar.favoriler import FavorilerSayfasi
 from iskambil.sayfalar.ayarlar import AyarlarSayfasi
+from iskambil.sayfalar.birikim import BirikimSayfasi
 from iskambil.sayfalar.tanitim import Tanitim
 from iskambil.sayfalar.alarmlar import AlarmlarSayfasi
 from iskambil.tepsi import TepsiOzelligi
 
 
 class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, KriptoSayfasi,
-          GrafikSayfasi, PortfoySayfasi, FaizSayfasi, AlarmlarSayfasi, KaynaklarSayfasi,
+          GrafikSayfasi, PortfoySayfasi, PortfoyEkSayfasi, BirikimSayfasi, FaizSayfasi, AlarmlarSayfasi, KaynaklarSayfasi,
           FavorilerSayfasi, AyarlarSayfasi, Tanitim, TepsiOzelligi):
     # ── Kurulum ───────────────────────────────────────────────────────────────
     def __init__(self):
@@ -76,6 +79,11 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
         self._last_saved = 0.0
         self._stale = {}
         self._update = None
+
+        # ── Silinen yerleşik kaynaklar ──
+        removed = self._settings.get("removed_sources")
+        self._removed = ({x for x in removed if x in BUILTIN_SOURCES}
+                         if isinstance(removed, list) else set())
 
         # ── Kullanıcı kaynakları ──
         _ensure_plugin_dir()
@@ -120,6 +128,8 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
         self._verifying, self._vres, self._vleft, self._vts = False, {}, 0, ""
 
         self._load_alarms()
+        self._load_port_extra()
+        self._load_goal()
         self._setup_tray()
         self._build_ui()
         self._restore_sources()
@@ -178,7 +188,7 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
     def _page_keys(self, page):
         if page == "fx":
             src = self._src_by_label(self.fx_src.currentText())
-            return [src.id] if src else ["tcmb", "ecb"]
+            return [src.id] if src else [k for k in ("tcmb", "ecb") if self._has(k)]
         if page in ("gold", "borsa"):
             cb = self.g_src if page == "gold" else self.b_src
             src = self._src_by_label(cb.currentText())
@@ -218,6 +228,45 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
             self._settings[key] = text
             _save_json(SETTINGS_FILE, self._settings)
 
+    # ── Yerleşik kaynaklar ───────────────────────────────────────────────────
+    def _has(self, sid):
+        """Yerleşik kaynak silinmemiş mi?"""
+        return sid not in self._removed
+
+    def _fx_builtin(self):
+        return [n for sid, n in (("tcmb", SRC_TCMB), ("ecb", SRC_FRANK)) if self._has(sid)]
+
+    def _need(self, sid):
+        if not self._has(sid):
+            raise ValueError(f"{BUILTIN_SOURCES[sid]} kaynağı silindi — Ayarlar → Kaynaklar'dan "
+                             f"geri getirebilirsiniz")
+
+    def _set_removed(self, removed):
+        """Silinen yerleşik kaynakları kaydeder ve eski fiyatları ekrandan temizler."""
+        self._removed = set(removed)
+        self._settings["removed_sources"] = sorted(self._removed)
+        _save_json(SETTINGS_FILE, self._settings)
+        for key in ("tcmb", "ecb", "crypto", "binance"):
+            self._stale.pop(key, None)
+        self._upd_offline()
+        self._buy, self._sell, self._fx_err = {}, {}, ""
+        self._fx_src, self._fx_date, self._fx_fb = "", "", False
+        self._cdata, self._csrc, self._cfb, self._cerr = [], "", False, ""
+        self._ccache = {"ts": 0.0, "data": None, "src": "", "fb": False}
+        self._fav_values, self._home, self._port_px = {}, {}, {}
+        # Süren kaynak kontrolünü geçersiz kıl, yeni listeyle baştan başlat
+        self._verifying, self._vres, self._vlist, self._vleft = False, {}, None, 0
+        self._reload_sources(msg=False)
+        self._upd_fx_table()
+        self._upd_crypto_table()
+        self._upd_port_table()
+        self._refresh_crypto(force=True)
+        self._refresh_port(force=True)
+        self._refresh_home(force=True)
+        self._chart.update({"pts": [], "err": ""})
+        self._draw_chart()
+        self._run_verify()
+
     # ── Kullanıcı kaynakları ─────────────────────────────────────────────────
     def _srcs(self, kind):
         return [s for s in self._usrc if s.kind == kind]
@@ -240,7 +289,7 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
         self._usrc, self._plugin_errs = load_user_sources()
         self._scache = {}
         self._home_ts = 0.0
-        for cb, kind, extra in ((self.fx_src, "fx", FX_BUILTIN), (self.g_src, "gold", []),
+        for cb, kind, extra in ((self.fx_src, "fx", self._fx_builtin()), (self.g_src, "gold", []),
                                 (self.b_src, "borsa", [])):
             cur = cb.currentText()
             vals = extra + [s.label for s in self._srcs(kind)]
@@ -356,8 +405,8 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
             b.setObjectName("nav")
             b.setCheckable(True)
             b.setCursor(Qt.PointingHandCursor)
-            b.setIcon(icon(key, "mid", 17))
-            b.setIconSize(QSize(17, 17))
+            b.setIcon(icon(key, "mid", 19))
+            b.setIconSize(QSize(19, 19))
             b.clicked.connect(lambda _c=False, k=key: self._show(k))
             grp.addButton(b)
             ml.addWidget(b)
@@ -371,7 +420,14 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
         bl = QVBoxLayout(body)
         bl.setContentsMargins(24, 18, 24, 14)
         bl.setSpacing(14)
-        head = hbox(spacing=12)
+        banner = QFrame()
+        banner.setObjectName("pageHead")
+        head = hbox(spacing=14, margins=(16, 12, 16, 12))
+        banner.setLayout(head)
+        self._page_icon = label("", "pageIcon")
+        self._page_icon.setFixedSize(46, 46)
+        self._page_icon.setAlignment(Qt.AlignCenter)
+        head.addWidget(self._page_icon)
         tbox = QVBoxLayout()
         tbox.setSpacing(2)
         self._title = label("", "pageTitle")
@@ -388,7 +444,25 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
         rbox.addWidget(self._pill, 0, Qt.AlignRight)
         rbox.addWidget(self._cd_lbl, 0, Qt.AlignRight)
         head.addLayout(rbox)
-        bl.addLayout(head)
+        bl.addWidget(banner)
+
+        # ── Alt sekmeler (Portföy ve Ayarlar) ──
+        self._subbar = QFrame()
+        self._subbar.setObjectName("subbar")
+        sl = hbox(spacing=4, margins=(4, 4, 4, 4))
+        self._subbar.setLayout(sl)
+        self._sub = {}
+        for tabs in SUB_TABS.values():
+            for key, name in tabs:
+                b = QPushButton(name)
+                b.setObjectName("subtab")
+                b.setCheckable(True)
+                b.setCursor(Qt.PointingHandCursor)
+                b.clicked.connect(lambda _c=False, k=key: self._show(k))
+                sl.addWidget(b)
+                self._sub[key] = b
+        self._subbar.hide()
+        bl.addWidget(self._subbar, 0, Qt.AlignLeft)      # şerit sekmeler kadar geniş
 
         self._stack = QStackedWidget()
         bl.addWidget(self._stack, 1)
@@ -420,6 +494,8 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
                            ("gold", self._build_gold), ("borsa", self._build_borsa),
                            ("crypto", self._build_crypto), ("chart", self._build_chart),
                            ("port", self._build_port), ("faiz", self._build_faiz),
+                           ("analiz", self._build_analiz), ("satis", self._build_satis),
+                           ("birikim", self._build_birikim),
                            ("alarm", self._build_alarm),
                            ("src", self._build_src), ("favs", self._build_favs),
                            ("set", self._build_settings)):
@@ -441,25 +517,35 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
     # Tema (koyu / açık)
     # ═════════════════════════════════════════════════════════════════════════
     def _upd_theme_btn(self):
-        dark = self._theme == "dark"
+        dark = self._theme != "light"
         self._theme_btn.setIcon(icon("sun" if dark else "moon", "#FFFFFF", 17))
         self._theme_btn.setToolTip("Açık temaya geç" if dark else "Koyu temaya geç")
 
-    def _toggle_theme(self):
-        self._theme = "light" if self._theme == "dark" else "dark"
+    def _toggle_theme(self, target=None):
+        """target verilmezse açık ↔ son kullanılan koyu tema arasında geçer."""
+        if self._theme != "light":
+            self._settings["qt_dark_theme"] = self._theme
+        if not isinstance(target, str):           # düğme tıklaması bool gönderir
+            last = self._settings.get("qt_dark_theme")
+            target = ((last if last in THEME_NAMES else "dark") if self._theme == "light"
+                      else "light")
+        self._theme = target
         self._settings["qt_theme"] = self._theme
         _save_json(SETTINGS_FILE, self._settings)
         set_theme(self._theme)
-        _win_titlebar(self, self._theme == "dark")
+        _win_titlebar(self, self._theme != "light")
         _retheme_icons()
         self._upd_theme_btn()
         if hasattr(self, "s_theme"):
-            self.s_theme.set("Koyu" if self._theme == "dark" else "Açık")
+            self.s_theme.set(THEME_NAMES[self._theme])
         for k, b in self._nav.items():
-            b.setIcon(icon(k, "primary" if k == self._page else "mid", 17))
+            b.setIcon(icon(k, "nav_on" if k == SUB_PARENT.get(self._page, self._page)
+                           else "mid", 19))
+        self._upd_subnav()
         # Satır içi renk verilen yerleri yeniden çiz
         for L in self._home_lbl.values():
             L["_last"] = None
+            self._paint_badge(L["badge"])
         for key, *_ in self.HOME_CARDS:
             self._upd_home_card(key)
         self._upd_fx_table()
@@ -484,17 +570,20 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
     def _show(self, key):
         self._page = key
         self._stack.setCurrentWidget(self._pages[key])
-        if key in self._nav:
-            self._nav[key].setChecked(True)
+        menu = SUB_PARENT.get(key, key)         # alt sekmede üst menüdeki sayfa işaretli kalır
+        if menu in self._nav:
+            self._nav[menu].setChecked(True)
         else:                           # menüde olmayan sayfa (Favoriler)
             self._nav_grp.setExclusive(False)
             for b in self._nav.values():
                 b.setChecked(False)
             self._nav_grp.setExclusive(True)
         for k, b in self._nav.items():
-            b.setIcon(icon(k, "primary" if k == key else "mid", 17))
+            b.setIcon(icon(k, "nav_on" if k == menu else "mid", 19))
+        self._upd_subnav()
         self._favs_btn.setChecked(key == "favs")
-        self._title.setText(PAGE_NAME[key])
+        self._title.setText(PAGE_NAME[menu])
+        self._paint_page_icon()
         self._subtitle.setText(PAGE_SUB[key])
         self._upd_pill()
         self._upd_stat()
@@ -507,11 +596,37 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
             self._refresh_crypto()
         elif key == "chart" and not self._chart["pts"] and not self._chart["err"]:
             self._load_chart()
+        elif key == "birikim":
+            self._upd_birikim()
+            if time.time() - self._port_last > 30:
+                self._refresh_port()
+        elif key == "satis":
+            self._upd_sales()
+        elif key == "analiz":
+            self._upd_analiz()
+            if time.time() - self._port_last > 30:
+                self._refresh_port()
         elif key == "port":
             if time.time() - self._port_last > 30:
                 self._refresh_port()
             if not self.p_cost.text().strip():
                 self._port_autofill()
+
+    def _paint_page_icon(self):
+        """Başlık şeridindeki sayfa simgesi."""
+        menu = SUB_PARENT.get(self._page, self._page)
+        name = "star" if menu == "favs" else menu
+        self._page_icon.setPixmap(icon(name, "#FFFFFF", 28).pixmap(28, 28))
+
+    def _upd_subnav(self):
+        page = getattr(self, "_page", "home")
+        keys = [k for k, _n in SUB_TABS.get(SUB_PARENT.get(page), [])]
+        self._subbar.setVisible(bool(keys))
+        for k, b in self._sub.items():
+            b.setVisible(k in keys)
+            b.setChecked(k == page)
+        n = sum(1 for a in getattr(self, "_alarms", []) if a.get("active"))
+        self._sub["alarm"].setText(f"Alarmlar ({n})" if n else "Alarmlar")
 
     def _clock_tick(self):
         if self._idle():
@@ -544,7 +659,7 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
         elif p == "borsa":
             src, fb = self._bsrc or "kaynak yok", self._bfb
         elif p == "crypto":
-            src, fb = self._csrc or SRC_BTCTURK, self._cfb
+            src, fb = self._csrc or (SRC_BTCTURK if self._has("btcturk") else "kaynak yok"), self._cfb
         else:
             src, fb = {"home": "Canlı özet", "chart": self._chart.get("sym") or "Grafik",
                        "faiz": "Hesaplayıcı", "src": "Kaynak yönetimi",
@@ -557,6 +672,7 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
             return
         self._pill_state = state
         self._pill.setText(text)
+        self._pill.setVisible(bool(text))
         self._pill.setProperty("warn", "true" if fb else "false")
         self._pill.style().unpolish(self._pill)
         self._pill.style().polish(self._pill)
@@ -571,10 +687,13 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
          "borsa": lambda: self._refresh_borsa(force=True),
          "crypto": lambda: self._refresh_crypto(force=True),
          "chart": self._load_chart,
-         "faiz": self._upd_faiz_calc,
+         "faiz": self._faiz_refresh,
          "src": lambda: self._run_verify(manual=True),
          "set": lambda: self._check_updates(manual=True),
-         "port": lambda: self._refresh_port(force=True)}[p]()
+         "port": lambda: self._refresh_port(force=True),
+         "analiz": lambda: self._refresh_port(force=True),
+         "satis": lambda: self._refresh_port(force=True),
+         "birikim": lambda: self._refresh_port(force=True)}[p]()
 
     def _upd_stat(self):
         self._upd_stat_base()
@@ -606,7 +725,7 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
             s(f"{self._fx_src or '—'}{di}  ·  {what}  ·  {self._hm}{fb}")
         elif p == "gold":
             if not self._srcs("gold"):
-                s("Altın kaynağı eklenmedi — Kaynaklar sayfasından link ya da eklenti ekleyin")
+                s("Altın kaynağı eklenmedi — Ayarlar → Kaynaklar'dan link ya da eklenti ekleyin")
                 return
             if not self._gdata:
                 s(f"⚠ {self._gerr}" if self._gerr else "Altın fiyatları bekleniyor…")
@@ -617,7 +736,7 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
             s(f"{self._gsrc or '—'}{gls}  ·  {self._hm}{err}")
         elif p == "borsa":
             if not self._srcs("borsa"):
-                s("Borsa kaynağı eklenmedi — Kaynaklar sayfasından link ya da eklenti ekleyin")
+                s("Borsa kaynağı eklenmedi — Ayarlar → Kaynaklar'dan link ya da eklenti ekleyin")
                 return
             if not self._bdata:
                 s(f"⚠ Borsa verisi alınamadı: {self._berr}" if self._berr
@@ -652,7 +771,7 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
             else:
                 s("Bir sembol seçip Göster'e basın")
         elif p == "faiz":
-            s("Faiz oranını bankanızdan öğrenip yazın; net getiri stopaj düşülerek hesaplanır")
+            s(self._faiz_stat())
         elif p == "alarm":
             n = sum(1 for a in self._alarms if a.get("active"))
             t = getattr(self, "_alarm_ts", 0)
@@ -692,8 +811,18 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
         lbls = {"title": label(title, "cardTitle"), "sub": label(sub, "cardSub"),
                 "val": label("…", "cardValue"), "chg": label(" ", "cardChg"),
                 "src": label(" ", "cardSrc")}
-        inner.addWidget(lbls["title"])
-        inner.addWidget(lbls["sub"])
+        names = QVBoxLayout()
+        names.setSpacing(inner.spacing())
+        names.addWidget(lbls["title"])
+        names.addWidget(lbls["sub"])
+        lbls["badge"] = QLabel()                  # türü belli olan kartlarda görünür
+        lbls["badge"].setFixedSize(30, 30)
+        lbls["badge"].setAlignment(Qt.AlignCenter)
+        lbls["badge"].hide()
+        top = QHBoxLayout()
+        top.addLayout(names, 1)
+        top.addWidget(lbls["badge"], 0, Qt.AlignTop)
+        inner.addLayout(top)
         inner.addSpacing(2 if compact else 8)
         inner.addWidget(lbls["val"])
         inner.addWidget(lbls["chg"])
@@ -703,11 +832,38 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
         lbls["_last"] = None
         return card, lbls
 
+    BADGES = {"fx": ("fx", "#1E2E58", "#8FB0FF"), "gold": ("gold", "#3A3016", "#F5C451"),
+              "crypto": ("crypto", "#3B2618", "#FFA45C"),
+              "borsa": ("borsa", "#2C2550", "#B39DFF"), "port": ("port", "#17372F", "#4FD6A8"),
+              "goal": ("goal", "#17372F", "#4FD6A8")}
+
+    # Açık temada aynı türler açık zemin, koyu çizgiyle
+    BADGES_LIGHT = {"fx": ("#E6EEFF", "#2456C7"), "gold": ("#FFF1CF", "#9A6700"),
+                    "crypto": ("#FFE9D9", "#B4530A"), "borsa": ("#EFE9FF", "#5B3FC4"),
+                    "port": ("#DDF5EA", "#0E7C55"), "goal": ("#DDF5EA", "#0E7C55")}
+
+    def _badge(self, lbls, kind):
+        lbls["badge"].setProperty("kind", kind)
+        self._paint_badge(lbls["badge"])
+
+    def _paint_badge(self, badge):
+        """Kartın sağ üstündeki renkli tür simgesi."""
+        spec = self.BADGES.get(badge.property("kind"))
+        show = bool(spec)
+        if show:
+            name, bg, fg = spec
+            if self._theme == "light":
+                bg, fg = self.BADGES_LIGHT[badge.property("kind")]
+            badge.setPixmap(icon(name, fg, 20).pixmap(20, 20))
+            badge.setStyleSheet(f"background: {bg}; border-radius: 9px;")
+        badge.setVisible(show)
+
     # ═════════════════════════════════════════════════════════════════════════
     # Paylaşılan veri (kilitli önbellek — farklı iş parçacıkları aynı anda
     # TCMB'yi/altını çekmesin)
     # ═════════════════════════════════════════════════════════════════════════
     def _get_tcmb(self, force=False):
+        self._need("tcmb")          # önbellekten de dönmesin
         with self._tcmb_lock:
             now = time.time()
             if force or not self._tcmb["bid"] or now - self._tcmb["ts"] > TCMB_TTL:
@@ -717,6 +873,7 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
 
     def _get_frank_try(self, force=False):
         """ECB: {kod: (alış, satış)} — 1 birim kaç ₺ (orta kur ±%1 makas)."""
+        self._need("ecb")
         now = time.time()
         if (force or self._frank["rates"] is None or self._frank["base"] != "TRY"
                 or now - self._frank["ts"] > FRANK_TTL):
@@ -739,13 +896,20 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
                 pairs, used = self._get_src(src, force), src.name
             except Exception as e:
                 _write_log(f"{src.name} alınamadı: {e}")
-        if pairs is None and name != SRC_FRANK:
+        tcmb_err = None
+        if pairs is None and name != SRC_FRANK and self._has("tcmb"):
             try:
                 t = self._get_tcmb(force)
                 pairs = {k: (t["bid"][k], t["ask"][k]) for k in t["bid"]}
                 used, date, fb = SRC_TCMB, f"bülten {t['date']}", name != SRC_TCMB
             except Exception as e:
                 _write_log(f"TCMB alınamadı: {e}")
+                tcmb_err = e
+        if pairs is None and not self._has("ecb"):
+            if tcmb_err is not None:
+                raise tcmb_err
+            raise ValueError("Döviz kaynağı yok — Ayarlar → Kaynaklar'dan ekleyin ya da "
+                             "silinenleri geri getirin")
         if pairs is None:
             pairs, used, fb = self._get_frank_try(force), SRC_FRANK, name != SRC_FRANK
         return pairs, used, date, fb
@@ -757,12 +921,21 @@ class App(QMainWindow, OzetSayfasi, DovizSayfasi, AltinSayfasi, BorsaSayfasi, Kr
 
     def _get_crypto(self, force=False):
         """Kilitli önbellek: sayfa, portföy ve otomatik doldurma aynı veriyi paylaşır."""
+        self._need("btcturk")
         with self._crypto_lock:
             c = self._ccache
             if force or c["data"] is None or time.time() - c["ts"] > CRYPTO_TTL:
                 rows, src, fb = self._remember("crypto", _fetch_crypto)
                 c.update({"ts": time.time(), "data": rows, "src": src, "fb": fb})
             return list(c["data"]), c["src"], c["fb"]
+
+    def _get_binance(self):
+        self._need("binance")
+        return self._remember("binance", _fetch_binance)
+
+    def _get_binance_coin(self, code):
+        self._need("binance")
+        return self._remember(f"binance:{code}", lambda: _fetch_binance_coin(code))
 
     def _debouncer(self, ms, fn):
         t = QTimer(self)
